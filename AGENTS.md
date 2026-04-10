@@ -29,6 +29,16 @@
 - Sempre que houver trade-off, deixar claro o ganho e a desvantagem da escolha.
 - Quando houver risco de erro comum, avisar de forma simples como evita-lo.
 
+## Convencoes de nomenclatura
+- Componentes React e seus arquivos devem usar `PascalCase`, como `ProgressCard.tsx`.
+- Funcoes, variaveis e handlers devem usar `camelCase`, como `handleRegisterWater`.
+- Tipos TypeScript devem usar `PascalCase`, como `HydrationEntry`.
+- Constantes de escopo amplo devem usar `UPPER_SNAKE_CASE`, como `APP_STATE_STORAGE_KEY`.
+- Arquivos utilitarios, storage e modulos nao visuais devem usar nomes curtos e consistentes em `camelCase` ou `lowercase`, evitando misturar varios estilos sem necessidade.
+- Pastas tecnicas devem permanecer em `lowercase`.
+- Documentos em `docs/` devem usar `kebab-case` minusculo.
+- Nomes internos de codigo devem permanecer em ingles; textos exibidos ao usuario podem ficar em portugues do Brasil.
+
 ## Seguranca e revisao
 - Nunca assumir permissao para editar so porque existe uma sugestao de correcao.
 - Nunca fazer commit, push, abrir PR, apagar arquivos, alterar configuracoes sensiveis ou executar comandos destrutivos sem aprovacao explicita.
