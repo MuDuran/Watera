@@ -123,8 +123,8 @@ export function pruneHistoryByRetention(
   historyByDate: HydrationHistoryByDate,
   retentionDays = HISTORY_RETENTION_DAYS
 ): HydrationHistoryByDate {
-  const orderedEntries = Object.entries(historyByDate).sort(([dateA], [dateB]) =>
-    dateB.localeCompare(dateA)
+  const orderedEntries = Object.entries(historyByDate).sort(
+    ([dateA], [dateB]) => dateB.localeCompare(dateA)
   );
 
   return Object.fromEntries(orderedEntries.slice(0, retentionDays));
@@ -170,7 +170,9 @@ export async function loadAppState(
   }
 
   try {
-    const parsedState = normalizePersistedHydrationState(JSON.parse(savedValue));
+    const parsedState = normalizePersistedHydrationState(
+      JSON.parse(savedValue)
+    );
 
     if (!parsedState) {
       return {

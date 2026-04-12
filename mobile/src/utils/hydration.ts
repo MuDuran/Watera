@@ -1,5 +1,5 @@
 export function parseWaterIntake(input: string): number | null {
-  const normalized = input.replace(",", ".").trim();
+  const normalized = input.replace(',', '.').trim();
 
   if (!normalized) {
     return null;
@@ -37,7 +37,10 @@ export function getClampedProgress(progressPercentage: number): number {
   return Math.max(0, Math.min(progressPercentage, 100));
 }
 
-export function getRemainingMl(consumedMl: number, dailyGoalMl: number): number {
+export function getRemainingMl(
+  consumedMl: number,
+  dailyGoalMl: number
+): number {
   return Math.max(dailyGoalMl - consumedMl, 0);
 }
 

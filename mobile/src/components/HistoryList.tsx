@@ -33,7 +33,8 @@ export function HistoryList({ historyDays }: HistoryListProps) {
                 {formatNumber(day.totalMl)} ml consumidos
               </Text>
               <Text style={styles.historyMeta}>
-                {day.entries.length} registro{day.entries.length === 1 ? '' : 's'}
+                {day.entries.length} registro
+                {day.entries.length === 1 ? '' : 's'}
               </Text>
             </View>
           ))}

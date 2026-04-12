@@ -42,7 +42,10 @@ describe('appStorage', () => {
       historyByDate: {},
     };
 
-    await AsyncStorage.setItem(APP_STATE_STORAGE_KEY, JSON.stringify(savedState));
+    await AsyncStorage.setItem(
+      APP_STATE_STORAGE_KEY,
+      JSON.stringify(savedState)
+    );
 
     const result = await loadAppState('2026-04-04');
 
@@ -73,7 +76,10 @@ describe('appStorage', () => {
       historyByDate: {},
     };
 
-    await AsyncStorage.setItem(APP_STATE_STORAGE_KEY, JSON.stringify(savedState));
+    await AsyncStorage.setItem(
+      APP_STATE_STORAGE_KEY,
+      JSON.stringify(savedState)
+    );
 
     const result = await loadAppState('2026-04-04');
 
@@ -150,7 +156,9 @@ describe('appStorage', () => {
       date: '2026-04-03',
     });
 
-    expect(archiveCurrentDayAndStartNewDay(previousState, '2026-04-04')).toEqual({
+    expect(
+      archiveCurrentDayAndStartNewDay(previousState, '2026-04-04')
+    ).toEqual({
       currentDay: {
         date: '2026-04-04',
         dailyGoalMl: 2000,
@@ -174,7 +182,9 @@ describe('appStorage', () => {
       historyByDate: {},
     };
 
-    expect(archiveCurrentDayAndStartNewDay(previousState, '2026-04-04')).toEqual({
+    expect(
+      archiveCurrentDayAndStartNewDay(previousState, '2026-04-04')
+    ).toEqual({
       currentDay: {
         date: '2026-04-04',
         dailyGoalMl: 2000,

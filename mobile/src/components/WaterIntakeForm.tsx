@@ -30,9 +30,15 @@ export function WaterIntakeForm({
         onChangeText={onChangeText}
       />
 
-      {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+      {errorMessage ? (
+        <Text style={styles.errorText}>{errorMessage}</Text>
+      ) : null}
 
-      <Pressable testID="register-water-button" style={styles.button} onPress={onSubmit}>
+      <Pressable
+        testID="register-water-button"
+        style={styles.button}
+        onPress={onSubmit}
+      >
         <Text style={styles.buttonText}>Registrar consumo</Text>
       </Pressable>
     </View>

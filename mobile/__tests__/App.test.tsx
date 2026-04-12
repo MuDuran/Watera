@@ -28,9 +28,8 @@ describe('App', () => {
   });
 
   it('registers a valid decimal intake and clears the input', async () => {
-    const { getAllByText, getByPlaceholderText, getByTestId, getByText } = render(
-      <App />
-    );
+    const { getAllByText, getByPlaceholderText, getByTestId, getByText } =
+      render(<App />);
     await waitFor(() => {
       expect(getByPlaceholderText('Ex.: 250')).toBeTruthy();
     });
@@ -49,9 +48,8 @@ describe('App', () => {
   });
 
   it('shows a validation error for invalid input and clears it on change', async () => {
-    const { getByPlaceholderText, getByTestId, getByText, queryByText } = render(
-      <App />
-    );
+    const { getByPlaceholderText, getByTestId, getByText, queryByText } =
+      render(<App />);
     await waitFor(() => {
       expect(getByPlaceholderText('Ex.: 250')).toBeTruthy();
     });

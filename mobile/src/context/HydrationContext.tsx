@@ -1,4 +1,10 @@
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 
 import {
   archiveCurrentDayAndStartNewDay,
@@ -42,7 +48,9 @@ type HydrationProviderProps = {
 };
 
 export function HydrationProvider({ children }: HydrationProviderProps) {
-  const [hydrationState, setHydrationState] = useState(() => getInitialAppState());
+  const [hydrationState, setHydrationState] = useState(() =>
+    getInitialAppState()
+  );
   const [intakeInput, setIntakeInput] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isHydrationStateLoaded, setIsHydrationStateLoaded] = useState(false);

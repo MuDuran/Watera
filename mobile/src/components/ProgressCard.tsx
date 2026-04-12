@@ -33,7 +33,9 @@ export function ProgressCard({
       <View style={styles.statsRow}>
         <View>
           <Text style={styles.statLabel}>Progresso</Text>
-          <Text style={styles.statValue}>{formatNumber(progressPercentage)}%</Text>
+          <Text style={styles.statValue}>
+            {formatNumber(progressPercentage)}%
+          </Text>
         </View>
 
         <View>

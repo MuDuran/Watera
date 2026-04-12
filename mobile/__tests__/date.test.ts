@@ -1,7 +1,4 @@
-import {
-  formatDateKeyForDisplay,
-  getTodayDateKey,
-} from '../src/utils/date';
+import { formatDateKeyForDisplay, getTodayDateKey } from '../src/utils/date';
 
 describe('date utils', () => {
   it('returns the local date in YYYY-MM-DD format', () => {
