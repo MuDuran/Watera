@@ -6,32 +6,32 @@ export function SettingsScreen() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.title}>Configuracoes</Text>
+          <Text style={styles.title}>Configurações</Text>
           <Text style={styles.subtitle}>
-            Esta area vai reunir as preferencias do Watera conforme o produto
+            Esta área vai reunir as preferências do Watera conforme o produto
             evoluir.
           </Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Meta diaria</Text>
+          <Text style={styles.cardTitle}>Meta diária</Text>
           <Text style={styles.cardDescription}>
-            Aqui vamos permitir ajustar a quantidade de agua desejada por dia.
+            Aqui vamos permitir ajustar a quantidade de água desejada por dia.
           </Text>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Lembretes</Text>
           <Text style={styles.cardDescription}>
-            Esta secao sera usada para configurar horarios, permissoes e
-            frequencia dos lembretes.
+            Esta seção será usada para configurar horários, permissões e
+            frequência dos lembretes.
           </Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Preferencias do aplicativo</Text>
+          <Text style={styles.cardTitle}>Preferências do aplicativo</Text>
           <Text style={styles.cardDescription}>
-            Futuramente, vamos usar este espaco para opcoes de interface e
+            Futuramente, vamos usar este espaço para opções de interface e
             comportamento do app.
           </Text>
         </View>

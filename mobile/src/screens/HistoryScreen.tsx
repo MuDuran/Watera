@@ -11,9 +11,9 @@ export function HistoryScreen() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.title}>Historico</Text>
+          <Text style={styles.title}>Histórico</Text>
           <Text style={styles.subtitle}>
-            Consulte os dias ja arquivados e acompanhe a sua consistencia ao
+            Consulte os dias já arquivados e acompanhe a sua consistência ao
             longo do tempo.
           </Text>
         </View>

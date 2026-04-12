@@ -15,12 +15,12 @@ export function HistoryList({ historyDays }: HistoryListProps) {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Historico recente</Text>
+      <Text style={styles.title}>Histórico recente</Text>
 
       {orderedHistoryDays.length === 0 ? (
         <Text style={styles.emptyState}>
-          Assim que voce concluir mais de um dia de uso, os resumos anteriores
-          vao aparecer aqui.
+          Assim que você concluir mais de um dia de uso, os resumos anteriores
+          vão aparecer aqui.
         </Text>
       ) : (
         <View style={styles.list}>

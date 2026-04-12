@@ -15,7 +15,7 @@ describe('ProgressCard', () => {
 
     expect(getByText('Seu progresso de hoje')).toBeTruthy();
     expect(getByText('181 ml')).toBeTruthy();
-    expect(getByText('Meta diaria')).toBeTruthy();
+    expect(getByText('Meta diária')).toBeTruthy();
     expect(getByText('2.000 ml')).toBeTruthy();
     expect(getByText('9%')).toBeTruthy();
     expect(getByText('1.819 ml')).toBeTruthy();

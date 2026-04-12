@@ -9,7 +9,7 @@ describe('DailyEntriesList', () => {
     expect(getByText('Registros de hoje')).toBeTruthy();
     expect(
       getByText(
-        'Nenhum registro ainda. Assim que voce adicionar agua, os horarios vao aparecer aqui.'
+        'Nenhum registro ainda. Assim que você adicionar água, os horários vão aparecer aqui.'
       )
     ).toBeTruthy();
   });
@@ -33,6 +33,6 @@ describe('DailyEntriesList', () => {
     );
 
     expect(getAllByText(/ml/)[0].props.children.join('')).toBe('370 ml');
-    expect(getAllByText(/Registrado as/)).toHaveLength(2);
+    expect(getAllByText(/Registrado às/)).toHaveLength(2);
   });
 });

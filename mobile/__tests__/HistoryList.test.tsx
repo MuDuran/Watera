@@ -6,10 +6,10 @@ describe('HistoryList', () => {
   it('shows an empty state when there is no archived history', () => {
     const { getByText } = render(<HistoryList historyDays={[]} />);
 
-    expect(getByText('Historico recente')).toBeTruthy();
+    expect(getByText('Histórico recente')).toBeTruthy();
     expect(
       getByText(
-        'Assim que voce concluir mais de um dia de uso, os resumos anteriores vao aparecer aqui.'
+        'Assim que você concluir mais de um dia de uso, os resumos anteriores vão aparecer aqui.'
       )
     ).toBeTruthy();
   });

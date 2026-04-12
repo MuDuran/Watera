@@ -97,7 +97,7 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
     const parsedValue = parseWaterIntake(intakeInput);
 
     if (parsedValue === null) {
-      setErrorMessage('Informe um numero maior que zero.');
+      setErrorMessage('Informe um número maior que zero.');
       return;
     }
 

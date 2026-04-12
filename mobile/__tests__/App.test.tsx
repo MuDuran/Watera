@@ -17,13 +17,13 @@ describe('App', () => {
     await waitFor(() => {
       expect(getByText('Watera')).toBeTruthy();
       expect(
-        getByText('Acompanhe sua hidratacao de hoje de forma simples.')
+        getByText('Acompanhe sua hidratação de hoje de forma simples.')
       ).toBeTruthy();
-      expect(getByText('Meta diaria')).toBeTruthy();
+      expect(getByText('Meta diária')).toBeTruthy();
       expect(getAllByText('2.000 ml')).toHaveLength(2);
       expect(getByText('0 ml')).toBeTruthy();
       expect(getByText('Registros de hoje')).toBeTruthy();
-      expect(getByText('Historico recente')).toBeTruthy();
+      expect(getByText('Histórico recente')).toBeTruthy();
     });
   });
 
@@ -44,7 +44,7 @@ describe('App', () => {
       expect(getByText('9%')).toBeTruthy();
       expect(getByText('1.819 ml')).toBeTruthy();
       expect(input.props.value).toBe('');
-      expect(getAllByText(/Registrado as/)).toHaveLength(1);
+      expect(getAllByText(/Registrado às/)).toHaveLength(1);
     });
   });
 
@@ -56,7 +56,7 @@ describe('App', () => {
       expect(getByPlaceholderText('Ex.: 250')).toBeTruthy();
     });
     const input = getByPlaceholderText('Ex.: 250');
-    const errorMessage = 'Informe um numero maior que zero.';
+    const errorMessage = 'Informe um número maior que zero.';
 
     fireEvent.changeText(input, 'abc');
     fireEvent.press(getByTestId('register-water-button'));
@@ -145,7 +145,7 @@ describe('App', () => {
     await waitFor(() => {
       expect(getByText('Seu dia anterior foi encerrado')).toBeTruthy();
       expect(
-        getByText('No seu ultimo dia registrado, voce bebeu 620 ml de agua.')
+        getByText('No seu último dia registrado, você bebeu 620 ml de água.')
       ).toBeTruthy();
       expect(getByText('Foram 2 registros em 03/04/2026.')).toBeTruthy();
       expect(getByText('620 ml')).toBeTruthy();

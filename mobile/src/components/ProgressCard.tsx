@@ -20,7 +20,7 @@ export function ProgressCard({
       <Text style={styles.eyebrow}>Seu progresso de hoje</Text>
       <Text style={styles.consumed}>{formatNumber(consumedMl)} ml</Text>
       <View style={styles.goalRow}>
-        <Text style={styles.goalLabel}>Meta diaria</Text>
+        <Text style={styles.goalLabel}>Meta diária</Text>
         <Text style={styles.goalValue}>{formatNumber(dailyGoalMl)} ml</Text>
       </View>
 

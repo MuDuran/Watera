@@ -12,10 +12,10 @@ describe('SettingsScreen', () => {
     );
 
     await waitFor(() => {
-      expect(getByText('Configuracoes')).toBeTruthy();
-      expect(getByText('Meta diaria')).toBeTruthy();
+      expect(getByText('Configurações')).toBeTruthy();
+      expect(getByText('Meta diária')).toBeTruthy();
       expect(getByText('Lembretes')).toBeTruthy();
-      expect(getByText('Preferencias do aplicativo')).toBeTruthy();
+      expect(getByText('Preferências do aplicativo')).toBeTruthy();
     });
   });
 });

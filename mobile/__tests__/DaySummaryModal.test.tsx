@@ -23,7 +23,7 @@ describe('DaySummaryModal', () => {
 
     expect(getByText('Seu dia anterior foi encerrado')).toBeTruthy();
     expect(
-      getByText('No seu ultimo dia registrado, voce bebeu 1.560 ml de agua.')
+      getByText('No seu último dia registrado, você bebeu 1.560 ml de água.')
     ).toBeTruthy();
     expect(getByText('Foram 5 registros em 03/04/2026.')).toBeTruthy();
 

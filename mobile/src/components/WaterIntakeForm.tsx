@@ -17,7 +17,7 @@ export function WaterIntakeForm({
     <View style={styles.card}>
       <Text style={styles.title}>Registrar consumo</Text>
       <Text style={styles.description}>
-        Informe quantos ml voce bebeu agora para atualizar seu progresso.
+        Informe quantos ml você bebeu agora para atualizar seu progresso.
       </Text>
 
       <TextInput

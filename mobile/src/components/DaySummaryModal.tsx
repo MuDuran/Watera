@@ -25,8 +25,8 @@ export function DaySummaryModal({
         <View style={styles.card}>
           <Text style={styles.title}>Seu dia anterior foi encerrado</Text>
           <Text style={styles.description}>
-            No seu ultimo dia registrado, voce bebeu{' '}
-            {formatNumber(summary.totalMl)} ml de agua.
+            No seu último dia registrado, você bebeu{' '}
+            {formatNumber(summary.totalMl)} ml de água.
           </Text>
           <Text style={styles.description}>
             Foram {formatNumber(summary.entriesCount)} registros em{' '}

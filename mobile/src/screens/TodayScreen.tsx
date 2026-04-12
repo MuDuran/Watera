@@ -34,7 +34,7 @@ export function TodayScreen() {
         <View style={styles.header}>
           <Text style={styles.title}>Watera</Text>
           <Text style={styles.subtitle}>
-            Acompanhe sua hidratacao de hoje de forma simples.
+            Acompanhe sua hidratação de hoje de forma simples.
           </Text>
         </View>
 

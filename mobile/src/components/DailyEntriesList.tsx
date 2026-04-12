@@ -21,7 +21,7 @@ export function DailyEntriesList({ entries }: DailyEntriesListProps) {
 
       {entries.length === 0 ? (
         <Text style={styles.emptyState}>
-          Nenhum registro ainda. Assim que voce adicionar agua, os horarios vao
+          Nenhum registro ainda. Assim que você adicionar água, os horários vão
           aparecer aqui.
         </Text>
       ) : (
@@ -33,7 +33,7 @@ export function DailyEntriesList({ entries }: DailyEntriesListProps) {
                   {formatNumber(entry.amountMl)} ml
                 </Text>
                 <Text style={styles.entryTime}>
-                  Registrado as {formatEntryTime(entry.createdAt)}
+                  Registrado às {formatEntryTime(entry.createdAt)}
                 </Text>
               </View>
             </View>

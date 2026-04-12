@@ -45,7 +45,7 @@ describe('HistoryScreen', () => {
     );
 
     await waitFor(() => {
-      expect(getByText('Historico')).toBeTruthy();
+      expect(getByText('Histórico')).toBeTruthy();
       expect(getByText('03/04/2026')).toBeTruthy();
       expect(getByText('1.450 ml consumidos')).toBeTruthy();
     });

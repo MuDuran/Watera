@@ -29,10 +29,10 @@ describe('WaterIntakeForm', () => {
         inputValue="10.999"
         onChangeText={jest.fn()}
         onSubmit={jest.fn()}
-        errorMessage="Informe um numero maior que zero."
+        errorMessage="Informe um número maior que zero."
       />
     );
 
-    expect(getByText('Informe um numero maior que zero.')).toBeTruthy();
+    expect(getByText('Informe um número maior que zero.')).toBeTruthy();
   });
 });
