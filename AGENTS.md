@@ -20,6 +20,9 @@
 - Se o usuario pedir apenas explicacao, analise ou revisao, nao propor alteracoes como se ja estivessem aprovadas.
 - Usar o Notion do projeto como fonte principal para decidir os proximos passos e manter o planejamento atualizado sempre que novas tarefas surgirem ou forem concluidas.
 - Antes de iniciar qualquer nova tarefa, revisar e atualizar no Notion os status dos cards relacionados para refletir a situacao real do momento.
+- Qualquer decisao que altere a experiencia percebida do produto, como UI, UX, navegacao visivel, hierarquia visual, microcopy, exibicao ou remocao de elementos de interface, deve passar pelo usuario antes de ser implementada.
+- Nessas situacoes, explicar com clareza: o que esta sendo proposto, por que essa escolha esta sendo considerada, quais alternativas existem e quais sao os pros e contras.
+- Nao simplificar, remover, esconder ou substituir elementos visuais ou de navegacao por iniciativa propria, mesmo quando isso parecer pequeno ou temporario, sem aprovacao explicita do usuario.
 
 ## Explicacoes tecnicas
 - Quando a tarefa envolver codigo, explicar o fluxo de alto nivel antes dos detalhes de implementacao.
