@@ -10,6 +10,7 @@ import {
   pruneHistoryByRetention,
   saveAppState,
 } from '../src/storage/appStorage';
+import { PersistedHydrationState } from '../src/types/hydration';
 
 describe('appStorage', () => {
   beforeEach(() => {
@@ -38,8 +39,16 @@ describe('appStorage', () => {
             createdAt: '2026-04-04T09:10:00.000Z',
           },
         ],
+        goalChanges: [],
       },
       historyByDate: {},
+      hasCompletedOnboarding: true,
+      userProfile: {
+        weightKg: 70,
+        gender: 'preferNotToSay',
+        activityLevel: 'moderate',
+        suggestedDailyGoalMl: 2000,
+      },
     };
 
     await AsyncStorage.setItem(
@@ -50,6 +59,43 @@ describe('appStorage', () => {
     const result = await loadAppState('2026-04-04');
 
     expect(result.state).toEqual(savedState);
+    expect(result.previousDaySummary).toBeNull();
+    expect(result.requiresDayResetConfirmation).toBe(false);
+  });
+
+  it('treats valid legacy saved state as an existing user', async () => {
+    const legacySavedState = {
+      currentDay: {
+        date: '2026-04-04',
+        dailyGoalMl: 2000,
+        totalMl: 620,
+        entries: [
+          {
+            id: 'entry-1',
+            amountMl: 250,
+            createdAt: '2026-04-04T09:10:00.000Z',
+          },
+        ],
+      },
+      historyByDate: {},
+    };
+
+    await AsyncStorage.setItem(
+      APP_STATE_STORAGE_KEY,
+      JSON.stringify(legacySavedState)
+    );
+
+    const result = await loadAppState('2026-04-04');
+
+    expect(result.state).toEqual({
+      ...legacySavedState,
+      currentDay: {
+        ...legacySavedState.currentDay,
+        goalChanges: [],
+      },
+      hasCompletedOnboarding: true,
+      userProfile: null,
+    });
     expect(result.previousDaySummary).toBeNull();
     expect(result.requiresDayResetConfirmation).toBe(false);
   });
@@ -72,8 +118,16 @@ describe('appStorage', () => {
             createdAt: '2026-04-03T11:40:00.000Z',
           },
         ],
+        goalChanges: [],
       },
       historyByDate: {},
+      hasCompletedOnboarding: true,
+      userProfile: {
+        weightKg: 70,
+        gender: 'preferNotToSay',
+        activityLevel: 'moderate',
+        suggestedDailyGoalMl: 2100,
+      },
     };
 
     await AsyncStorage.setItem(
@@ -129,7 +183,7 @@ describe('appStorage', () => {
   });
 
   it('builds the previous day summary and next day state helpers correctly', () => {
-    const previousState = {
+    const previousState: PersistedHydrationState = {
       currentDay: {
         date: '2026-04-03',
         dailyGoalMl: 2000,
@@ -146,8 +200,16 @@ describe('appStorage', () => {
             createdAt: '2026-04-03T10:00:00.000Z',
           },
         ],
+        goalChanges: [],
       },
       historyByDate: {},
+      hasCompletedOnboarding: true,
+      userProfile: {
+        weightKg: 70,
+        gender: 'preferNotToSay',
+        activityLevel: 'moderate',
+        suggestedDailyGoalMl: 2000,
+      },
     };
 
     expect(buildPreviousDaySummary(previousState)).toEqual({
@@ -164,22 +226,33 @@ describe('appStorage', () => {
         dailyGoalMl: 2000,
         totalMl: 0,
         entries: [],
+        goalChanges: [],
       },
       historyByDate: {
         '2026-04-03': previousState.currentDay,
       },
+      hasCompletedOnboarding: true,
+      userProfile: previousState.userProfile,
     });
   });
 
   it('does not archive an empty day when the user had no consumption', () => {
-    const previousState = {
+    const previousState: PersistedHydrationState = {
       currentDay: {
         date: '2026-04-03',
         dailyGoalMl: 2000,
         totalMl: 0,
         entries: [],
+        goalChanges: [],
       },
       historyByDate: {},
+      hasCompletedOnboarding: true,
+      userProfile: {
+        weightKg: 70,
+        gender: 'preferNotToSay',
+        activityLevel: 'moderate',
+        suggestedDailyGoalMl: 2000,
+      },
     };
 
     expect(
@@ -190,8 +263,11 @@ describe('appStorage', () => {
         dailyGoalMl: 2000,
         totalMl: 0,
         entries: [],
+        goalChanges: [],
       },
       historyByDate: {},
+      hasCompletedOnboarding: true,
+      userProfile: previousState.userProfile,
     });
   });
 
@@ -210,6 +286,7 @@ describe('appStorage', () => {
             dailyGoalMl: 2000,
             totalMl: index + 1,
             entries: [],
+            goalChanges: [],
           },
         ];
       })

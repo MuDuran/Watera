@@ -29,6 +29,7 @@ describe('HistoryList', () => {
                 createdAt: '2026-04-01T09:10:00.000Z',
               },
             ],
+            goalChanges: [],
           },
           {
             date: '2026-04-02',
@@ -46,6 +47,7 @@ describe('HistoryList', () => {
                 createdAt: '2026-04-02T13:20:00.000Z',
               },
             ],
+            goalChanges: [],
           },
         ]}
       />

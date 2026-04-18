@@ -20,6 +20,8 @@ export function TodayScreen() {
     historyDays,
     handleInputChange,
     handleRegisterWater,
+    handleRegisterQuickAmount,
+    handleUndoLastEntry,
     handleConfirmNewDay,
   } = useHydration();
 
@@ -49,10 +51,16 @@ export function TodayScreen() {
           inputValue={intakeInput}
           onChangeText={handleInputChange}
           onSubmit={handleRegisterWater}
+          onQuickAmountPress={handleRegisterQuickAmount}
+          onUndoLastEntry={handleUndoLastEntry}
+          canUndoLastEntry={hydrationState.currentDay.entries.length > 0}
           errorMessage={errorMessage}
         />
 
-        <DailyEntriesList entries={hydrationState.currentDay.entries} />
+        <DailyEntriesList
+          entries={hydrationState.currentDay.entries}
+          goalChanges={hydrationState.currentDay.goalChanges}
+        />
         <HistoryList historyDays={historyDays} />
       </ScrollView>
     </SafeAreaView>

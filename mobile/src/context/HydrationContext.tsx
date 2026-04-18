@@ -14,6 +14,7 @@ import {
 } from '../storage/appStorage';
 import {
   HydrationDayRecord,
+  HydrationUserProfile,
   PersistedHydrationState,
   PreviousDaySummary,
 } from '../types/hydration';
@@ -34,9 +35,16 @@ type HydrationContextValue = {
   progressPercentage: number;
   remainingMl: number;
   historyDays: HydrationDayRecord[];
+  isHydrationStateLoaded: boolean;
   handleInputChange: (value: string) => void;
   handleRegisterWater: () => void;
+  handleRegisterQuickAmount: (amountMl: number) => void;
+  handleUndoLastEntry: () => void;
   handleConfirmNewDay: () => void;
+  handleCompleteOnboarding: (userProfile: HydrationUserProfile) => void;
+  handleUpdateDailyGoal: (dailyGoalMl: number) => void;
+  handleUpdateSuggestedDailyGoal: (userProfile: HydrationUserProfile) => void;
+  handleResetOnboardingForTesting: () => void;
 };
 
 const HydrationContext = createContext<HydrationContextValue | undefined>(
@@ -101,6 +109,24 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
     saveAppState(hydrationState);
   }, [hydrationState, isHydrationStateLoaded, requiresDayResetConfirmation]);
 
+  function registerWaterAmount(amountMl: number) {
+    setHydrationState((currentState) => ({
+      ...currentState,
+      currentDay: {
+        ...currentState.currentDay,
+        totalMl: currentState.currentDay.totalMl + amountMl,
+        entries: [
+          ...currentState.currentDay.entries,
+          {
+            id: `entry-${Date.now()}-${currentState.currentDay.entries.length}`,
+            amountMl,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
+    }));
+  }
+
   function handleRegisterWater() {
     const parsedValue = parseWaterIntake(intakeInput);
 
@@ -109,24 +135,38 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
       return;
     }
 
-    const roundedValue = roundWaterIntake(parsedValue);
-
-    setHydrationState((currentState) => ({
-      ...currentState,
-      currentDay: {
-        ...currentState.currentDay,
-        totalMl: currentState.currentDay.totalMl + roundedValue,
-        entries: [
-          ...currentState.currentDay.entries,
-          {
-            id: `entry-${Date.now()}`,
-            amountMl: roundedValue,
-            createdAt: new Date().toISOString(),
-          },
-        ],
-      },
-    }));
+    registerWaterAmount(roundWaterIntake(parsedValue));
     setIntakeInput('');
+    setErrorMessage(null);
+  }
+
+  function handleRegisterQuickAmount(amountMl: number) {
+    registerWaterAmount(amountMl);
+    setIntakeInput('');
+    setErrorMessage(null);
+  }
+
+  function handleUndoLastEntry() {
+    setHydrationState((currentState) => {
+      const entries = currentState.currentDay.entries;
+      const lastEntry = entries.at(-1);
+
+      if (!lastEntry) {
+        return currentState;
+      }
+
+      return {
+        ...currentState,
+        currentDay: {
+          ...currentState.currentDay,
+          totalMl: Math.max(
+            0,
+            currentState.currentDay.totalMl - lastEntry.amountMl
+          ),
+          entries: entries.slice(0, -1),
+        },
+      };
+    });
     setErrorMessage(null);
   }
 
@@ -146,6 +186,73 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
     setPreviousDaySummary(null);
   }
 
+  function handleCompleteOnboarding(userProfile: HydrationUserProfile) {
+    setHydrationState((currentState) => ({
+      ...currentState,
+      hasCompletedOnboarding: true,
+      userProfile,
+      currentDay: {
+        ...currentState.currentDay,
+        dailyGoalMl: userProfile.suggestedDailyGoalMl,
+      },
+    }));
+  }
+
+  function getGoalChangesForUpdatedGoal(
+    currentState: PersistedHydrationState,
+    nextGoalMl: number
+  ) {
+    const previousGoalMl = currentState.currentDay.dailyGoalMl;
+
+    if (previousGoalMl === nextGoalMl) {
+      return currentState.currentDay.goalChanges;
+    }
+
+    return [
+      ...currentState.currentDay.goalChanges,
+      {
+        id: `goal-change-${Date.now()}-${currentState.currentDay.goalChanges.length}`,
+        previousGoalMl,
+        nextGoalMl,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+  }
+
+  function handleUpdateDailyGoal(dailyGoalMl: number) {
+    setHydrationState((currentState) => ({
+      ...currentState,
+      currentDay: {
+        ...currentState.currentDay,
+        dailyGoalMl,
+        goalChanges: getGoalChangesForUpdatedGoal(currentState, dailyGoalMl),
+      },
+    }));
+  }
+
+  function handleUpdateSuggestedDailyGoal(userProfile: HydrationUserProfile) {
+    setHydrationState((currentState) => ({
+      ...currentState,
+      userProfile,
+      currentDay: {
+        ...currentState.currentDay,
+        dailyGoalMl: userProfile.suggestedDailyGoalMl,
+        goalChanges: getGoalChangesForUpdatedGoal(
+          currentState,
+          userProfile.suggestedDailyGoalMl
+        ),
+      },
+    }));
+  }
+
+  function handleResetOnboardingForTesting() {
+    setHydrationState((currentState) => ({
+      ...currentState,
+      hasCompletedOnboarding: false,
+      userProfile: null,
+    }));
+  }
+
   return (
     <HydrationContext.Provider
       value={{
@@ -157,9 +264,16 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
         progressPercentage,
         remainingMl,
         historyDays,
+        isHydrationStateLoaded,
         handleInputChange,
         handleRegisterWater,
+        handleRegisterQuickAmount,
+        handleUndoLastEntry,
         handleConfirmNewDay,
+        handleCompleteOnboarding,
+        handleUpdateDailyGoal,
+        handleUpdateSuggestedDailyGoal,
+        handleResetOnboardingForTesting,
       }}
     >
       {children}

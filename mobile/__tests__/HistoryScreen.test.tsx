@@ -3,7 +3,7 @@ import { render, waitFor } from '@testing-library/react-native';
 
 import { AppProviders } from '../src/providers/AppProviders';
 import { HistoryScreen } from '../src/screens/HistoryScreen';
-import { APP_STATE_STORAGE_KEY } from '../src/storage/appStorage';
+import { buildCompletedAppState, saveCompletedAppState } from '../testUtils';
 
 describe('HistoryScreen', () => {
   beforeEach(() => {
@@ -12,14 +12,14 @@ describe('HistoryScreen', () => {
   });
 
   it('renders the archived days from the persisted history', async () => {
-    await AsyncStorage.setItem(
-      APP_STATE_STORAGE_KEY,
-      JSON.stringify({
+    await saveCompletedAppState(
+      buildCompletedAppState({
         currentDay: {
           date: new Date().toISOString().slice(0, 10),
           dailyGoalMl: 2000,
           totalMl: 300,
           entries: [],
+          goalChanges: [],
         },
         historyByDate: {
           '2026-04-03': {
@@ -33,6 +33,7 @@ describe('HistoryScreen', () => {
                 createdAt: '2026-04-03T08:00:00.000Z',
               },
             ],
+            goalChanges: [],
           },
         },
       })

@@ -1,8 +1,12 @@
 import {
   calculateProgressPercentage,
+  calculateSuggestedDailyGoalMl,
   formatNumber,
   getClampedProgress,
   getRemainingMl,
+  isHighDailyGoal,
+  isValidDailyGoal,
+  isValidProfileWeight,
   parseWaterIntake,
   roundWaterIntake,
 } from '../src/utils/hydration';
@@ -28,6 +32,63 @@ describe('hydration utils', () => {
     it('rounds decimal values to the nearest integer', () => {
       expect(roundWaterIntake(180.25)).toBe(180);
       expect(roundWaterIntake(180.5)).toBe(181);
+    });
+  });
+
+  describe('calculateSuggestedDailyGoalMl', () => {
+    it('calculates a rounded suggested goal from profile data', () => {
+      expect(
+        calculateSuggestedDailyGoalMl({
+          weightKg: 72,
+          gender: 'male',
+          activityLevel: 'moderate',
+        })
+      ).toBe(3100);
+    });
+
+    it('adds a higher adjustment for intense activity', () => {
+      expect(
+        calculateSuggestedDailyGoalMl({
+          weightKg: 60,
+          gender: 'female',
+          activityLevel: 'intense',
+        })
+      ).toBe(2800);
+    });
+  });
+
+  describe('isValidProfileWeight', () => {
+    it('accepts realistic profile weights', () => {
+      expect(isValidProfileWeight(20)).toBe(true);
+      expect(isValidProfileWeight(72.5)).toBe(true);
+      expect(isValidProfileWeight(300)).toBe(true);
+    });
+
+    it('rejects weights outside the supported range', () => {
+      expect(isValidProfileWeight(19.9)).toBe(false);
+      expect(isValidProfileWeight(300.1)).toBe(false);
+    });
+  });
+
+  describe('isValidDailyGoal', () => {
+    it('accepts daily goals inside the supported range', () => {
+      expect(isValidDailyGoal(500)).toBe(true);
+      expect(isValidDailyGoal(2500)).toBe(true);
+      expect(isValidDailyGoal(8000)).toBe(true);
+    });
+
+    it('rejects daily goals outside the supported range', () => {
+      expect(isValidDailyGoal(499)).toBe(false);
+      expect(isValidDailyGoal(8001)).toBe(false);
+    });
+  });
+
+  describe('isHighDailyGoal', () => {
+    it('identifies goals above the common daily range', () => {
+      expect(isHighDailyGoal(4000)).toBe(false);
+      expect(isHighDailyGoal(4001)).toBe(true);
+      expect(isHighDailyGoal(8000)).toBe(true);
+      expect(isHighDailyGoal(8001)).toBe(false);
     });
   });
 

@@ -3,12 +3,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   HydrationDayRecord,
   HydrationEntry,
+  HydrationGoalChange,
   HydrationHistoryByDate,
+  HydrationUserProfile,
   LoadAppStateResult,
   PersistedHydrationState,
   PreviousDaySummary,
 } from '../types/hydration';
 import { getTodayDateKey } from '../utils/date';
+import { isValidProfileWeight } from '../utils/hydration';
 
 export const APP_STATE_STORAGE_KEY = '@watera/app-state';
 export const DEFAULT_DAILY_GOAL_ML = 2000;
@@ -23,8 +26,11 @@ export function getInitialAppState(
       dailyGoalMl: DEFAULT_DAILY_GOAL_ML,
       totalMl: 0,
       entries: [],
+      goalChanges: [],
     },
     historyByDate: {},
+    hasCompletedOnboarding: false,
+    userProfile: null,
   };
 }
 
@@ -53,23 +59,87 @@ function isValidHydrationEntry(value: unknown): value is HydrationEntry {
   );
 }
 
-function isValidHydrationDayRecord(
+function isValidHydrationGoalChange(
   value: unknown
-): value is HydrationDayRecord {
+): value is HydrationGoalChange {
   if (!value || typeof value !== 'object') {
     return false;
   }
 
-  const dayRecord = value as Record<string, unknown>;
+  const goalChange = value as Record<string, unknown>;
 
   return (
-    typeof dayRecord.date === 'string' &&
-    typeof dayRecord.dailyGoalMl === 'number' &&
-    Number.isFinite(dayRecord.dailyGoalMl) &&
-    typeof dayRecord.totalMl === 'number' &&
-    Number.isFinite(dayRecord.totalMl) &&
-    Array.isArray(dayRecord.entries) &&
-    dayRecord.entries.every(isValidHydrationEntry)
+    typeof goalChange.id === 'string' &&
+    typeof goalChange.previousGoalMl === 'number' &&
+    Number.isFinite(goalChange.previousGoalMl) &&
+    typeof goalChange.nextGoalMl === 'number' &&
+    Number.isFinite(goalChange.nextGoalMl) &&
+    typeof goalChange.createdAt === 'string'
+  );
+}
+
+function normalizeHydrationDayRecord(
+  value: unknown
+): HydrationDayRecord | null {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+
+  const dayRecord = value as Record<string, unknown>;
+  const date = dayRecord.date;
+  const dailyGoalMl = dayRecord.dailyGoalMl;
+  const totalMl = dayRecord.totalMl;
+  const entries = dayRecord.entries;
+
+  if (
+    typeof date !== 'string' ||
+    typeof dailyGoalMl !== 'number' ||
+    !Number.isFinite(dailyGoalMl) ||
+    typeof totalMl !== 'number' ||
+    !Number.isFinite(totalMl) ||
+    !Array.isArray(entries) ||
+    !entries.every(isValidHydrationEntry)
+  ) {
+    return null;
+  }
+
+  const goalChanges =
+    Array.isArray(dayRecord.goalChanges) &&
+    dayRecord.goalChanges.every(isValidHydrationGoalChange)
+      ? dayRecord.goalChanges
+      : [];
+
+  return {
+    date,
+    dailyGoalMl,
+    totalMl,
+    entries,
+    goalChanges,
+  };
+}
+
+function isValidHydrationUserProfile(
+  value: unknown
+): value is HydrationUserProfile {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const userProfile = value as Record<string, unknown>;
+  const validGenders = ['male', 'female', 'preferNotToSay'];
+  const validActivityLevels = ['light', 'moderate', 'intense'];
+
+  return (
+    typeof userProfile.weightKg === 'number' &&
+    Number.isFinite(userProfile.weightKg) &&
+    isValidProfileWeight(userProfile.weightKg) &&
+    typeof userProfile.gender === 'string' &&
+    validGenders.includes(userProfile.gender) &&
+    typeof userProfile.activityLevel === 'string' &&
+    validActivityLevels.includes(userProfile.activityLevel) &&
+    typeof userProfile.suggestedDailyGoalMl === 'number' &&
+    Number.isFinite(userProfile.suggestedDailyGoalMl) &&
+    userProfile.suggestedDailyGoalMl > 0
   );
 }
 
@@ -82,7 +152,9 @@ function normalizePersistedHydrationState(
 
   const state = value as Record<string, unknown>;
 
-  if (!isValidHydrationDayRecord(state.currentDay)) {
+  const currentDay = normalizeHydrationDayRecord(state.currentDay);
+
+  if (!currentDay) {
     return null;
   }
 
@@ -91,15 +163,25 @@ function normalizePersistedHydrationState(
 
   if (rawHistoryByDate && typeof rawHistoryByDate === 'object') {
     for (const [dateKey, dayRecord] of Object.entries(rawHistoryByDate)) {
-      if (isValidHydrationDayRecord(dayRecord)) {
-        historyByDate[dateKey] = dayRecord;
+      const normalizedDayRecord = normalizeHydrationDayRecord(dayRecord);
+
+      if (normalizedDayRecord) {
+        historyByDate[dateKey] = normalizedDayRecord;
       }
     }
   }
 
+  const hasOnboardingFlag = typeof state.hasCompletedOnboarding === 'boolean';
+
   return {
-    currentDay: state.currentDay,
+    currentDay,
     historyByDate,
+    hasCompletedOnboarding: hasOnboardingFlag
+      ? state.hasCompletedOnboarding === true
+      : true,
+    userProfile: isValidHydrationUserProfile(state.userProfile)
+      ? state.userProfile
+      : null,
   };
 }
 
@@ -112,11 +194,16 @@ function createEmptyDayRecord(
     dailyGoalMl,
     totalMl: 0,
     entries: [],
+    goalChanges: [],
   };
 }
 
 function hasMeaningfulHydration(dayRecord: HydrationDayRecord): boolean {
-  return dayRecord.totalMl > 0 || dayRecord.entries.length > 0;
+  return (
+    dayRecord.totalMl > 0 ||
+    dayRecord.entries.length > 0 ||
+    dayRecord.goalChanges.length > 0
+  );
 }
 
 export function pruneHistoryByRetention(
@@ -153,6 +240,8 @@ export function archiveCurrentDayAndStartNewDay(
       todayDate
     ),
     historyByDate: nextHistoryByDate,
+    hasCompletedOnboarding: previousState.hasCompletedOnboarding,
+    userProfile: previousState.userProfile,
   };
 }
 

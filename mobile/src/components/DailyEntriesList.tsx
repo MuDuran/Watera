@@ -1,11 +1,24 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { HydrationEntry } from '../types/hydration';
+import { HydrationEntry, HydrationGoalChange } from '../types/hydration';
 import { formatNumber } from '../utils/hydration';
 
 type DailyEntriesListProps = {
   entries: HydrationEntry[];
+  goalChanges?: HydrationGoalChange[];
 };
+
+type DailyTimelineItem =
+  | {
+      type: 'entry';
+      item: HydrationEntry;
+      createdAt: string;
+    }
+  | {
+      type: 'goalChange';
+      item: HydrationGoalChange;
+      createdAt: string;
+    };
 
 function formatEntryTime(createdAt: string): string {
   return new Intl.DateTimeFormat('pt-BR', {
@@ -14,30 +27,63 @@ function formatEntryTime(createdAt: string): string {
   }).format(new Date(createdAt));
 }
 
-export function DailyEntriesList({ entries }: DailyEntriesListProps) {
+export function DailyEntriesList({
+  entries,
+  goalChanges = [],
+}: DailyEntriesListProps) {
+  const timelineItems: DailyTimelineItem[] = [
+    ...entries.map((entry) => ({
+      type: 'entry' as const,
+      item: entry,
+      createdAt: entry.createdAt,
+    })),
+    ...goalChanges.map((goalChange) => ({
+      type: 'goalChange' as const,
+      item: goalChange,
+      createdAt: goalChange.createdAt,
+    })),
+  ].sort((itemA, itemB) => itemB.createdAt.localeCompare(itemA.createdAt));
+
   return (
     <View style={styles.card}>
       <Text style={styles.title}>Registros de hoje</Text>
 
-      {entries.length === 0 ? (
+      {timelineItems.length === 0 ? (
         <Text style={styles.emptyState}>
           Nenhum registro ainda. Assim que você adicionar água, os horários vão
           aparecer aqui.
         </Text>
       ) : (
         <View style={styles.list}>
-          {[...entries].reverse().map((entry) => (
-            <View key={entry.id} style={styles.entryRow}>
-              <View>
-                <Text style={styles.entryAmount}>
-                  {formatNumber(entry.amountMl)} ml
-                </Text>
-                <Text style={styles.entryTime}>
-                  Registrado às {formatEntryTime(entry.createdAt)}
-                </Text>
+          {timelineItems.map((timelineItem) => {
+            if (timelineItem.type === 'goalChange') {
+              return (
+                <View key={timelineItem.item.id} style={styles.goalChangeRow}>
+                  <Text style={styles.goalChangeText}>
+                    Meta alterada de{' '}
+                    {formatNumber(timelineItem.item.previousGoalMl)} ml para{' '}
+                    {formatNumber(timelineItem.item.nextGoalMl)} ml
+                  </Text>
+                  <Text style={styles.entryTime}>
+                    Registrado às {formatEntryTime(timelineItem.item.createdAt)}
+                  </Text>
+                </View>
+              );
+            }
+
+            return (
+              <View key={timelineItem.item.id} style={styles.entryRow}>
+                <View>
+                  <Text style={styles.entryAmount}>
+                    {formatNumber(timelineItem.item.amountMl)} ml
+                  </Text>
+                  <Text style={styles.entryTime}>
+                    Registrado às {formatEntryTime(timelineItem.item.createdAt)}
+                  </Text>
+                </View>
               </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       )}
     </View>
@@ -74,10 +120,23 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: '#F6FBFE',
   },
+  goalChangeRow: {
+    borderWidth: 1,
+    borderColor: '#D7E8F4',
+    borderRadius: 18,
+    padding: 16,
+    backgroundColor: '#F8FCFE',
+  },
   entryAmount: {
     fontSize: 18,
     fontWeight: '700',
     color: '#12344D',
+    marginBottom: 4,
+  },
+  goalChangeText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#2A6F98',
     marginBottom: 4,
   },
   entryTime: {

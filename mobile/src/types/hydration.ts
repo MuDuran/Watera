@@ -4,18 +4,39 @@ export type HydrationEntry = {
   createdAt: string;
 };
 
+export type HydrationGoalChange = {
+  id: string;
+  previousGoalMl: number;
+  nextGoalMl: number;
+  createdAt: string;
+};
+
 export type HydrationDayRecord = {
   date: string;
   dailyGoalMl: number;
   totalMl: number;
   entries: HydrationEntry[];
+  goalChanges: HydrationGoalChange[];
 };
 
 export type HydrationHistoryByDate = Record<string, HydrationDayRecord>;
 
+export type HydrationActivityLevel = 'light' | 'moderate' | 'intense';
+
+export type HydrationProfileGender = 'male' | 'female' | 'preferNotToSay';
+
+export type HydrationUserProfile = {
+  weightKg: number;
+  gender: HydrationProfileGender;
+  activityLevel: HydrationActivityLevel;
+  suggestedDailyGoalMl: number;
+};
+
 export type PersistedHydrationState = {
   currentDay: HydrationDayRecord;
   historyByDate: HydrationHistoryByDate;
+  hasCompletedOnboarding: boolean;
+  userProfile: HydrationUserProfile | null;
 };
 
 export type PreviousDaySummary = {
