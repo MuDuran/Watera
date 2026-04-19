@@ -49,6 +49,8 @@ describe('appStorage', () => {
         activityLevel: 'moderate',
         suggestedDailyGoalMl: 2000,
       },
+      notificationPermissionPromptStatus: 'accepted',
+      areReminderNotificationsEnabled: true,
     };
 
     await AsyncStorage.setItem(
@@ -95,6 +97,8 @@ describe('appStorage', () => {
       },
       hasCompletedOnboarding: true,
       userProfile: null,
+      notificationPermissionPromptStatus: 'notAsked',
+      areReminderNotificationsEnabled: false,
     });
     expect(result.previousDaySummary).toBeNull();
     expect(result.requiresDayResetConfirmation).toBe(false);
@@ -128,6 +132,8 @@ describe('appStorage', () => {
         activityLevel: 'moderate',
         suggestedDailyGoalMl: 2100,
       },
+      notificationPermissionPromptStatus: 'dismissed',
+      areReminderNotificationsEnabled: false,
     };
 
     await AsyncStorage.setItem(
@@ -210,6 +216,8 @@ describe('appStorage', () => {
         activityLevel: 'moderate',
         suggestedDailyGoalMl: 2000,
       },
+      notificationPermissionPromptStatus: 'accepted',
+      areReminderNotificationsEnabled: true,
     };
 
     expect(buildPreviousDaySummary(previousState)).toEqual({
@@ -233,6 +241,8 @@ describe('appStorage', () => {
       },
       hasCompletedOnboarding: true,
       userProfile: previousState.userProfile,
+      notificationPermissionPromptStatus: 'accepted',
+      areReminderNotificationsEnabled: true,
     });
   });
 
@@ -253,6 +263,8 @@ describe('appStorage', () => {
         activityLevel: 'moderate',
         suggestedDailyGoalMl: 2000,
       },
+      notificationPermissionPromptStatus: 'dismissed',
+      areReminderNotificationsEnabled: false,
     };
 
     expect(
@@ -268,6 +280,8 @@ describe('appStorage', () => {
       historyByDate: {},
       hasCompletedOnboarding: true,
       userProfile: previousState.userProfile,
+      notificationPermissionPromptStatus: 'dismissed',
+      areReminderNotificationsEnabled: false,
     });
   });
 

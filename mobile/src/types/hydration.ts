@@ -32,11 +32,18 @@ export type HydrationUserProfile = {
   suggestedDailyGoalMl: number;
 };
 
+export type NotificationPermissionPromptStatus =
+  | 'notAsked'
+  | 'accepted'
+  | 'dismissed';
+
 export type PersistedHydrationState = {
   currentDay: HydrationDayRecord;
   historyByDate: HydrationHistoryByDate;
   hasCompletedOnboarding: boolean;
   userProfile: HydrationUserProfile | null;
+  notificationPermissionPromptStatus: NotificationPermissionPromptStatus;
+  areReminderNotificationsEnabled: boolean;
 };
 
 export type PreviousDaySummary = {

@@ -13,3 +13,18 @@ jest.mock('react-native-safe-area-context', () => {
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
+
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: {
+    HIGH: 6,
+  },
+  getPermissionsAsync: jest.fn(async () => ({
+    granted: true,
+  })),
+  requestPermissionsAsync: jest.fn(async () => ({
+    granted: true,
+  })),
+  scheduleNotificationAsync: jest.fn(async () => 'test-notification-id'),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  setNotificationHandler: jest.fn(),
+}));

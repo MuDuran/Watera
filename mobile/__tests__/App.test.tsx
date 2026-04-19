@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { fireEvent, render } from '@testing-library/react-native';
 import { waitFor } from '@testing-library/react-native';
 
@@ -69,6 +70,38 @@ describe('App', () => {
       expect(getByText('0 ml')).toBeTruthy();
       expect(getByText('Registros de hoje')).toBeTruthy();
       expect(getByText('Histórico recente')).toBeTruthy();
+    });
+  });
+
+  it('asks for notification permission after onboarding is completed', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock)
+      .mockResolvedValueOnce({
+        granted: false,
+      })
+      .mockResolvedValueOnce({
+        granted: false,
+      });
+    (Notifications.requestPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: true,
+    });
+
+    await saveCompletedAppState(
+      buildCompletedAppState({
+        notificationPermissionPromptStatus: 'notAsked',
+      })
+    );
+
+    const { getByTestId, getByText, queryByText } = render(<App />);
+
+    await waitFor(() => {
+      expect(getByText('Quer receber lembretes de água?')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('allow-notifications-button'));
+
+    await waitFor(() => {
+      expect(Notifications.requestPermissionsAsync).toHaveBeenCalled();
+      expect(queryByText('Quer receber lembretes de água?')).toBeNull();
     });
   });
 

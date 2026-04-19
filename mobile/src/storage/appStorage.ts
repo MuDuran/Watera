@@ -7,6 +7,7 @@ import {
   HydrationHistoryByDate,
   HydrationUserProfile,
   LoadAppStateResult,
+  NotificationPermissionPromptStatus,
   PersistedHydrationState,
   PreviousDaySummary,
 } from '../types/hydration';
@@ -31,6 +32,8 @@ export function getInitialAppState(
     historyByDate: {},
     hasCompletedOnboarding: false,
     userProfile: null,
+    notificationPermissionPromptStatus: 'notAsked',
+    areReminderNotificationsEnabled: false,
   };
 }
 
@@ -143,6 +146,21 @@ function isValidHydrationUserProfile(
   );
 }
 
+function normalizeNotificationPermissionPromptStatus(
+  value: unknown
+): NotificationPermissionPromptStatus {
+  const validStatuses: NotificationPermissionPromptStatus[] = [
+    'notAsked',
+    'accepted',
+    'dismissed',
+  ];
+
+  return typeof value === 'string' &&
+    validStatuses.includes(value as NotificationPermissionPromptStatus)
+    ? (value as NotificationPermissionPromptStatus)
+    : 'notAsked';
+}
+
 function normalizePersistedHydrationState(
   value: unknown
 ): PersistedHydrationState | null {
@@ -182,6 +200,12 @@ function normalizePersistedHydrationState(
     userProfile: isValidHydrationUserProfile(state.userProfile)
       ? state.userProfile
       : null,
+    notificationPermissionPromptStatus:
+      normalizeNotificationPermissionPromptStatus(
+        state.notificationPermissionPromptStatus
+      ),
+    areReminderNotificationsEnabled:
+      state.areReminderNotificationsEnabled === true,
   };
 }
 
@@ -242,6 +266,10 @@ export function archiveCurrentDayAndStartNewDay(
     historyByDate: nextHistoryByDate,
     hasCompletedOnboarding: previousState.hasCompletedOnboarding,
     userProfile: previousState.userProfile,
+    notificationPermissionPromptStatus:
+      previousState.notificationPermissionPromptStatus,
+    areReminderNotificationsEnabled:
+      previousState.areReminderNotificationsEnabled,
   };
 }
 

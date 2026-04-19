@@ -15,6 +15,7 @@ import {
 import {
   HydrationDayRecord,
   HydrationUserProfile,
+  NotificationPermissionPromptStatus,
   PersistedHydrationState,
   PreviousDaySummary,
 } from '../types/hydration';
@@ -44,6 +45,10 @@ type HydrationContextValue = {
   handleCompleteOnboarding: (userProfile: HydrationUserProfile) => void;
   handleUpdateDailyGoal: (dailyGoalMl: number) => void;
   handleUpdateSuggestedDailyGoal: (userProfile: HydrationUserProfile) => void;
+  handleUpdateNotificationPermissionPromptStatus: (
+    status: NotificationPermissionPromptStatus
+  ) => void;
+  handleUpdateReminderNotificationsEnabled: (isEnabled: boolean) => void;
   handleResetOnboardingForTesting: () => void;
 };
 
@@ -245,6 +250,22 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
     }));
   }
 
+  function handleUpdateNotificationPermissionPromptStatus(
+    status: NotificationPermissionPromptStatus
+  ) {
+    setHydrationState((currentState) => ({
+      ...currentState,
+      notificationPermissionPromptStatus: status,
+    }));
+  }
+
+  function handleUpdateReminderNotificationsEnabled(isEnabled: boolean) {
+    setHydrationState((currentState) => ({
+      ...currentState,
+      areReminderNotificationsEnabled: isEnabled,
+    }));
+  }
+
   function handleResetOnboardingForTesting() {
     setHydrationState((currentState) => ({
       ...currentState,
@@ -273,6 +294,8 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
         handleCompleteOnboarding,
         handleUpdateDailyGoal,
         handleUpdateSuggestedDailyGoal,
+        handleUpdateNotificationPermissionPromptStatus,
+        handleUpdateReminderNotificationsEnabled,
         handleResetOnboardingForTesting,
       }}
     >

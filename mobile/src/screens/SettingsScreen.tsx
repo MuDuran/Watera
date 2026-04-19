@@ -4,6 +4,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -24,6 +25,10 @@ import {
   HydrationActivityLevel,
   HydrationProfileGender,
 } from '../types/hydration';
+import {
+  requestNotificationPermission,
+  scheduleTestHydrationNotification,
+} from '../notifications/notifications';
 
 const genderOptions: Array<{
   value: HydrationProfileGender;
@@ -48,6 +53,8 @@ export function SettingsScreen() {
     hydrationState,
     handleResetOnboardingForTesting,
     handleUpdateDailyGoal,
+    handleUpdateNotificationPermissionPromptStatus,
+    handleUpdateReminderNotificationsEnabled,
     handleUpdateSuggestedDailyGoal,
   } = useHydration();
   const [isGoalInfoVisible, setIsGoalInfoVisible] = useState(false);
@@ -76,6 +83,13 @@ export function SettingsScreen() {
   >(null);
   const [recalculationFeedbackMessage, setRecalculationFeedbackMessage] =
     useState<string | null>(null);
+  const [testNotificationFeedbackMessage, setTestNotificationFeedbackMessage] =
+    useState<string | null>(null);
+  const [reminderFeedbackMessage, setReminderFeedbackMessage] = useState<
+    string | null
+  >(null);
+  const [isReminderToggleUpdating, setIsReminderToggleUpdating] =
+    useState(false);
 
   const parsedRecalculationWeight = parseWaterIntake(recalculationWeightInput);
   const recalculatedDailyGoalMl =
@@ -189,6 +203,74 @@ export function SettingsScreen() {
     setRecalculationFeedbackMessage(
       `Meta recalculada para ${formatNumber(nextSuggestedGoalMl)} ml.`
     );
+  }
+
+  async function handleSendTestNotification() {
+    setTestNotificationFeedbackMessage(null);
+
+    if (!hydrationState.areReminderNotificationsEnabled) {
+      setTestNotificationFeedbackMessage(
+        'Ative os lembretes para disparar uma notificação de teste.'
+      );
+      return;
+    }
+
+    try {
+      const result = await scheduleTestHydrationNotification();
+
+      if (result.status === 'permission-denied') {
+        handleUpdateReminderNotificationsEnabled(false);
+        handleUpdateNotificationPermissionPromptStatus('dismissed');
+        setTestNotificationFeedbackMessage(
+          'Permissão de notificação não concedida.'
+        );
+        return;
+      }
+
+      setTestNotificationFeedbackMessage(
+        'Notificação de teste disparada com sucesso.'
+      );
+    } catch {
+      setTestNotificationFeedbackMessage(
+        'Não foi possível disparar a notificação de teste.'
+      );
+    }
+  }
+
+  async function handleToggleReminderNotifications(nextValue: boolean) {
+    setReminderFeedbackMessage(null);
+
+    if (!nextValue) {
+      handleUpdateReminderNotificationsEnabled(false);
+      setReminderFeedbackMessage('Lembretes desativados no Watera.');
+      return;
+    }
+
+    setIsReminderToggleUpdating(true);
+
+    try {
+      const result = await requestNotificationPermission();
+
+      if (result.status === 'denied') {
+        handleUpdateReminderNotificationsEnabled(false);
+        handleUpdateNotificationPermissionPromptStatus('dismissed');
+        setReminderFeedbackMessage(
+          'Não foi possível ativar lembretes sem a permissão do sistema.'
+        );
+        return;
+      }
+
+      handleUpdateReminderNotificationsEnabled(true);
+      handleUpdateNotificationPermissionPromptStatus('accepted');
+      setReminderFeedbackMessage('Lembretes ativados no Watera.');
+    } catch {
+      handleUpdateReminderNotificationsEnabled(false);
+      setReminderFeedbackMessage(
+        'Não foi possível atualizar os lembretes agora.'
+      );
+    } finally {
+      setIsReminderToggleUpdating(false);
+    }
   }
 
   return (
@@ -391,11 +473,45 @@ export function SettingsScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Lembretes</Text>
+          <View style={styles.reminderHeader}>
+            <View style={styles.reminderHeaderText}>
+              <Text style={styles.cardTitle}>Lembretes</Text>
+              <Text style={styles.cardDescription}>
+                Controle se o Watera pode usar notificações para lembrar você de
+                beber água.
+              </Text>
+            </View>
+            <Switch
+              value={hydrationState.areReminderNotificationsEnabled}
+              onValueChange={handleToggleReminderNotifications}
+              disabled={isReminderToggleUpdating}
+              thumbColor={
+                hydrationState.areReminderNotificationsEnabled
+                  ? '#FFFFFF'
+                  : '#F8FCFE'
+              }
+              trackColor={{ false: '#CFE3EF', true: '#78C7F2' }}
+              testID="reminder-notifications-switch"
+            />
+          </View>
           <Text style={styles.cardDescription}>
-            Esta seção será usada para configurar horários, permissões e
-            frequência dos lembretes.
+            Status:{' '}
+            {hydrationState.areReminderNotificationsEnabled
+              ? 'lembretes ativados'
+              : 'lembretes desativados'}
           </Text>
+          {reminderFeedbackMessage ? (
+            <Text
+              style={[
+                styles.feedbackText,
+                reminderFeedbackMessage.includes('Não foi possível')
+                  ? styles.warningText
+                  : null,
+              ]}
+            >
+              {reminderFeedbackMessage}
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.card}>
@@ -422,6 +538,27 @@ export function SettingsScreen() {
                 Reabrir onboarding de teste
               </Text>
             </Pressable>
+
+            <View style={styles.divider} />
+
+            <Text style={styles.cardDescription}>
+              Use esta opção para validar notificações locais com uma mensagem
+              mockada, sem configurar lembretes reais ainda.
+            </Text>
+            <Pressable
+              style={styles.primaryButton}
+              onPress={handleSendTestNotification}
+              testID="send-test-notification-button"
+            >
+              <Text style={styles.primaryButtonText}>
+                Disparar notificação de teste
+              </Text>
+            </Pressable>
+            {testNotificationFeedbackMessage ? (
+              <Text style={styles.feedbackText}>
+                {testNotificationFeedbackMessage}
+              </Text>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
@@ -477,6 +614,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 12,
+  },
+  reminderHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  reminderHeaderText: {
+    flex: 1,
+    gap: 6,
   },
   cardTitle: {
     flex: 1,

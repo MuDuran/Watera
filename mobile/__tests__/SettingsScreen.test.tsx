@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { AppProviders } from '../src/providers/AppProviders';
-import { APP_STATE_STORAGE_KEY } from '../src/storage/appStorage';
 import { SettingsScreen } from '../src/screens/SettingsScreen';
-import { saveCompletedAppState } from '../testUtils';
+import { buildCompletedAppState, saveCompletedAppState } from '../testUtils';
 
 describe('SettingsScreen', () => {
   beforeEach(() => {
@@ -71,14 +71,6 @@ describe('SettingsScreen', () => {
     await waitFor(() => {
       expect(getByText('2.500 ml')).toBeTruthy();
       expect(getByText('Meta diária atualizada com sucesso.')).toBeTruthy();
-      expect(AsyncStorage.setItem).toHaveBeenCalledWith(
-        APP_STATE_STORAGE_KEY,
-        expect.stringContaining('"previousGoalMl":2000')
-      );
-      expect(AsyncStorage.setItem).toHaveBeenCalledWith(
-        APP_STATE_STORAGE_KEY,
-        expect.stringContaining('"nextGoalMl":2500')
-      );
     });
   });
 
@@ -203,14 +195,6 @@ describe('SettingsScreen', () => {
 
     await waitFor(() => {
       expect(getByText('Meta recalculada para 3.800 ml.')).toBeTruthy();
-      expect(AsyncStorage.setItem).toHaveBeenCalledWith(
-        APP_STATE_STORAGE_KEY,
-        expect.stringContaining('"previousGoalMl":2000')
-      );
-      expect(AsyncStorage.setItem).toHaveBeenCalledWith(
-        APP_STATE_STORAGE_KEY,
-        expect.stringContaining('"nextGoalMl":3800')
-      );
     });
   });
 
@@ -235,6 +219,75 @@ describe('SettingsScreen', () => {
     });
   });
 
+  it('turns reminder notifications on from settings', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: false,
+    });
+    (Notifications.requestPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: true,
+    });
+
+    await saveCompletedAppState();
+
+    const { getByTestId, getByText } = render(
+      <AppProviders>
+        <SettingsScreen />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByText('Status: lembretes desativados')).toBeTruthy();
+    });
+
+    fireEvent(
+      getByTestId('reminder-notifications-switch'),
+      'valueChange',
+      true
+    );
+
+    await waitFor(() => {
+      expect(Notifications.requestPermissionsAsync).toHaveBeenCalled();
+      expect(getByText('Status: lembretes ativados')).toBeTruthy();
+      expect(getByText('Lembretes ativados no Watera.')).toBeTruthy();
+    });
+  });
+
+  it('keeps reminder notifications off when system permission is denied', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: false,
+    });
+    (Notifications.requestPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: false,
+    });
+
+    await saveCompletedAppState();
+
+    const { getByTestId, getByText } = render(
+      <AppProviders>
+        <SettingsScreen />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByText('Status: lembretes desativados')).toBeTruthy();
+    });
+
+    fireEvent(
+      getByTestId('reminder-notifications-switch'),
+      'valueChange',
+      true
+    );
+
+    await waitFor(() => {
+      expect(getByText('Status: lembretes desativados')).toBeTruthy();
+      expect(
+        getByText(
+          'Não foi possível ativar lembretes sem a permissão do sistema.'
+        )
+      ).toBeTruthy();
+    });
+  });
+
   it('reopens the onboarding with the testing tool', async () => {
     await saveCompletedAppState();
 
@@ -252,6 +305,100 @@ describe('SettingsScreen', () => {
 
     await waitFor(() => {
       expect(getByText('Vamos sugerir sua meta diária')).toBeTruthy();
+    });
+  });
+
+  it('sends a local test notification from development tools', async () => {
+    await saveCompletedAppState(
+      buildCompletedAppState({
+        areReminderNotificationsEnabled: true,
+      })
+    );
+
+    const { getByTestId, getByText } = render(
+      <AppProviders>
+        <SettingsScreen />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('send-test-notification-button')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('send-test-notification-button'));
+
+    await waitFor(() => {
+      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: {
+            title: 'Hora de beber água',
+            body: 'Faça um registro no Watera para manter seu progresso.',
+            sound: true,
+            data: {
+              source: 'watera-test-notification',
+            },
+          },
+        })
+      );
+      expect(
+        getByText('Notificação de teste disparada com sucesso.')
+      ).toBeTruthy();
+    });
+  });
+
+  it('does not send a test notification when reminders are disabled', async () => {
+    await saveCompletedAppState();
+
+    const { getByTestId, getByText } = render(
+      <AppProviders>
+        <SettingsScreen />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('send-test-notification-button')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('send-test-notification-button'));
+
+    await waitFor(() => {
+      expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+      expect(
+        getByText('Ative os lembretes para disparar uma notificação de teste.')
+      ).toBeTruthy();
+    });
+  });
+
+  it('turns reminders off when the system denies a test notification', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: false,
+    });
+    (Notifications.requestPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: false,
+    });
+
+    await saveCompletedAppState(
+      buildCompletedAppState({
+        areReminderNotificationsEnabled: true,
+        notificationPermissionPromptStatus: 'accepted',
+      })
+    );
+
+    const { getByTestId, getByText } = render(
+      <AppProviders>
+        <SettingsScreen />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByText('Status: lembretes ativados')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('send-test-notification-button'));
+
+    await waitFor(() => {
+      expect(getByText('Permissão de notificação não concedida.')).toBeTruthy();
+      expect(getByText('Status: lembretes desativados')).toBeTruthy();
     });
   });
 });

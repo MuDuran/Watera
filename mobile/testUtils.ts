@@ -22,6 +22,8 @@ export function buildCompletedAppState(
       activityLevel: 'moderate',
       suggestedDailyGoalMl: 2000,
     },
+    notificationPermissionPromptStatus: 'dismissed',
+    areReminderNotificationsEnabled: false,
   };
 
   return {
