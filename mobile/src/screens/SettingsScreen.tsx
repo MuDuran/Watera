@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ReminderTimesEditor } from '../components/ReminderTimesEditor';
 import { useHydration } from '../context/HydrationContext';
 import {
   formatNumber,
@@ -24,9 +25,12 @@ import {
 import {
   HydrationActivityLevel,
   HydrationProfileGender,
+  HydrationReminderTime,
 } from '../types/hydration';
 import {
+  cancelHydrationReminderNotifications,
   requestNotificationPermission,
+  scheduleHydrationReminderNotifications,
   scheduleTestHydrationNotification,
 } from '../notifications/notifications';
 
@@ -55,6 +59,7 @@ export function SettingsScreen() {
     handleUpdateDailyGoal,
     handleUpdateNotificationPermissionPromptStatus,
     handleUpdateReminderNotificationsEnabled,
+    handleUpdateReminderTimes,
     handleUpdateSuggestedDailyGoal,
   } = useHydration();
   const [isGoalInfoVisible, setIsGoalInfoVisible] = useState(false);
@@ -239,19 +244,32 @@ export function SettingsScreen() {
 
   async function handleToggleReminderNotifications(nextValue: boolean) {
     setReminderFeedbackMessage(null);
-
-    if (!nextValue) {
-      handleUpdateReminderNotificationsEnabled(false);
-      setReminderFeedbackMessage('Lembretes desativados no Watera.');
-      return;
-    }
-
     setIsReminderToggleUpdating(true);
 
     try {
+      if (!nextValue) {
+        await cancelHydrationReminderNotifications();
+        handleUpdateReminderNotificationsEnabled(false);
+        setReminderFeedbackMessage('Lembretes desativados no Watera.');
+        return;
+      }
+
       const result = await requestNotificationPermission();
 
       if (result.status === 'denied') {
+        handleUpdateReminderNotificationsEnabled(false);
+        handleUpdateNotificationPermissionPromptStatus('dismissed');
+        setReminderFeedbackMessage(
+          'Não foi possível ativar lembretes sem a permissão do sistema.'
+        );
+        return;
+      }
+
+      const scheduleResult = await scheduleHydrationReminderNotifications(
+        hydrationState.reminderTimes
+      );
+
+      if (scheduleResult.status === 'permission-denied') {
         handleUpdateReminderNotificationsEnabled(false);
         handleUpdateNotificationPermissionPromptStatus('dismissed');
         setReminderFeedbackMessage(
@@ -270,6 +288,43 @@ export function SettingsScreen() {
       );
     } finally {
       setIsReminderToggleUpdating(false);
+    }
+  }
+
+  async function handleChangeReminderTimes(
+    nextReminderTimes: HydrationReminderTime[]
+  ) {
+    setReminderFeedbackMessage(null);
+
+    if (!hydrationState.areReminderNotificationsEnabled) {
+      handleUpdateReminderTimes(nextReminderTimes);
+      return;
+    }
+
+    try {
+      const scheduleResult =
+        await scheduleHydrationReminderNotifications(nextReminderTimes);
+
+      if (scheduleResult.status === 'permission-denied') {
+        handleUpdateReminderNotificationsEnabled(false);
+        handleUpdateNotificationPermissionPromptStatus('dismissed');
+        setReminderFeedbackMessage(
+          'Permissão de notificação não concedida. Os horários foram salvos, mas os lembretes foram desativados.'
+        );
+        handleUpdateReminderTimes(nextReminderTimes);
+        return;
+      }
+
+      handleUpdateReminderTimes(nextReminderTimes);
+      setReminderFeedbackMessage(
+        'Horários atualizados e lembretes reagendados.'
+      );
+    } catch {
+      handleUpdateReminderTimes(nextReminderTimes);
+      handleUpdateReminderNotificationsEnabled(false);
+      setReminderFeedbackMessage(
+        'Os horários foram salvos, mas não foi possível reagendar os lembretes agora. Ative os lembretes novamente para tentar de novo.'
+      );
     }
   }
 
@@ -512,6 +567,34 @@ export function SettingsScreen() {
               {reminderFeedbackMessage}
             </Text>
           ) : null}
+          {hydrationState.areReminderNotificationsEnabled ? (
+            <>
+              <View style={styles.divider} />
+              <Text style={styles.cardTitle}>Horários de lembrete</Text>
+              <Text style={styles.cardDescription}>
+                Ajuste os horários conforme sua rotina. Eles serão usados quando
+                os lembretes reais forem agendados.
+              </Text>
+              <ReminderTimesEditor
+                reminderTimes={hydrationState.reminderTimes}
+                onChangeReminderTimes={(nextReminderTimes) => {
+                  void handleChangeReminderTimes(nextReminderTimes);
+                }}
+                testIDPrefix="settings-reminder-times"
+              />
+              <Text style={styles.warningText}>
+                Evite beber grandes volumes perto da hora de dormir se isso
+                atrapalhar seu sono.
+              </Text>
+            </>
+          ) : (
+            <>
+              <View style={styles.divider} />
+              <Text style={styles.cardDescription}>
+                Ative os lembretes para escolher os horários das notificações.
+              </Text>
+            </>
+          )}
         </View>
 
         <View style={styles.card}>

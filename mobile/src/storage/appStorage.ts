@@ -5,6 +5,7 @@ import {
   HydrationEntry,
   HydrationGoalChange,
   HydrationHistoryByDate,
+  HydrationReminderTime,
   HydrationUserProfile,
   LoadAppStateResult,
   NotificationPermissionPromptStatus,
@@ -13,6 +14,10 @@ import {
 } from '../types/hydration';
 import { getTodayDateKey } from '../utils/date';
 import { isValidProfileWeight } from '../utils/hydration';
+import {
+  createDefaultReminderTimes,
+  normalizeReminderTimes,
+} from '../utils/reminders';
 
 export const APP_STATE_STORAGE_KEY = '@watera/app-state';
 export const DEFAULT_DAILY_GOAL_ML = 2000;
@@ -34,6 +39,7 @@ export function getInitialAppState(
     userProfile: null,
     notificationPermissionPromptStatus: 'notAsked',
     areReminderNotificationsEnabled: false,
+    reminderTimes: createDefaultReminderTimes(),
   };
 }
 
@@ -161,6 +167,12 @@ function normalizeNotificationPermissionPromptStatus(
     : 'notAsked';
 }
 
+function normalizeHydrationReminderTimes(
+  value: unknown
+): HydrationReminderTime[] {
+  return normalizeReminderTimes(value);
+}
+
 function normalizePersistedHydrationState(
   value: unknown
 ): PersistedHydrationState | null {
@@ -206,6 +218,7 @@ function normalizePersistedHydrationState(
       ),
     areReminderNotificationsEnabled:
       state.areReminderNotificationsEnabled === true,
+    reminderTimes: normalizeHydrationReminderTimes(state.reminderTimes),
   };
 }
 
@@ -270,6 +283,7 @@ export function archiveCurrentDayAndStartNewDay(
       previousState.notificationPermissionPromptStatus,
     areReminderNotificationsEnabled:
       previousState.areReminderNotificationsEnabled,
+    reminderTimes: previousState.reminderTimes,
   };
 }
 

@@ -13,7 +13,9 @@ import {
   saveAppState,
 } from '../storage/appStorage';
 import {
+  CompleteOnboardingInput,
   HydrationDayRecord,
+  HydrationReminderTime,
   HydrationUserProfile,
   NotificationPermissionPromptStatus,
   PersistedHydrationState,
@@ -42,13 +44,14 @@ type HydrationContextValue = {
   handleRegisterQuickAmount: (amountMl: number) => void;
   handleUndoLastEntry: () => void;
   handleConfirmNewDay: () => void;
-  handleCompleteOnboarding: (userProfile: HydrationUserProfile) => void;
+  handleCompleteOnboarding: (input: CompleteOnboardingInput) => void;
   handleUpdateDailyGoal: (dailyGoalMl: number) => void;
   handleUpdateSuggestedDailyGoal: (userProfile: HydrationUserProfile) => void;
   handleUpdateNotificationPermissionPromptStatus: (
     status: NotificationPermissionPromptStatus
   ) => void;
   handleUpdateReminderNotificationsEnabled: (isEnabled: boolean) => void;
+  handleUpdateReminderTimes: (reminderTimes: HydrationReminderTime[]) => void;
   handleResetOnboardingForTesting: () => void;
 };
 
@@ -191,14 +194,18 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
     setPreviousDaySummary(null);
   }
 
-  function handleCompleteOnboarding(userProfile: HydrationUserProfile) {
+  function handleCompleteOnboarding(input: CompleteOnboardingInput) {
     setHydrationState((currentState) => ({
       ...currentState,
       hasCompletedOnboarding: true,
-      userProfile,
+      userProfile: input.userProfile,
+      reminderTimes: input.reminderTimes,
+      notificationPermissionPromptStatus:
+        input.notificationPermissionPromptStatus,
+      areReminderNotificationsEnabled: input.areReminderNotificationsEnabled,
       currentDay: {
         ...currentState.currentDay,
-        dailyGoalMl: userProfile.suggestedDailyGoalMl,
+        dailyGoalMl: input.userProfile.suggestedDailyGoalMl,
       },
     }));
   }
@@ -266,6 +273,13 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
     }));
   }
 
+  function handleUpdateReminderTimes(reminderTimes: HydrationReminderTime[]) {
+    setHydrationState((currentState) => ({
+      ...currentState,
+      reminderTimes,
+    }));
+  }
+
   function handleResetOnboardingForTesting() {
     setHydrationState((currentState) => ({
       ...currentState,
@@ -296,6 +310,7 @@ export function HydrationProvider({ children }: HydrationProviderProps) {
         handleUpdateSuggestedDailyGoal,
         handleUpdateNotificationPermissionPromptStatus,
         handleUpdateReminderNotificationsEnabled,
+        handleUpdateReminderTimes,
         handleResetOnboardingForTesting,
       }}
     >

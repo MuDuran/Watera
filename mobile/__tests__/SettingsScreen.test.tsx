@@ -15,7 +15,7 @@ describe('SettingsScreen', () => {
   it('renders the initial settings sections', async () => {
     await saveCompletedAppState();
 
-    const { getByText } = render(
+    const { getByText, queryByText } = render(
       <AppProviders>
         <SettingsScreen />
       </AppProviders>
@@ -28,6 +28,12 @@ describe('SettingsScreen', () => {
       expect(getByText('Lembretes')).toBeTruthy();
       expect(getByText('Preferências do aplicativo')).toBeTruthy();
       expect(getByText('Ferramentas de teste')).toBeTruthy();
+      expect(
+        getByText(
+          'Ative os lembretes para escolher os horários das notificações.'
+        )
+      ).toBeTruthy();
+      expect(queryByText('Horários de lembrete')).toBeNull();
     });
   });
 
@@ -247,8 +253,54 @@ describe('SettingsScreen', () => {
 
     await waitFor(() => {
       expect(Notifications.requestPermissionsAsync).toHaveBeenCalled();
+      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(4);
       expect(getByText('Status: lembretes ativados')).toBeTruthy();
       expect(getByText('Lembretes ativados no Watera.')).toBeTruthy();
+    });
+  });
+
+  it('turns reminder notifications off and cancels scheduled reminders', async () => {
+    (
+      Notifications.getAllScheduledNotificationsAsync as jest.Mock
+    ).mockResolvedValueOnce([
+      {
+        identifier: 'watera-reminder-1',
+        content: {
+          data: {
+            source: 'watera-reminder-notification',
+          },
+        },
+      },
+    ]);
+
+    await saveCompletedAppState(
+      buildCompletedAppState({
+        areReminderNotificationsEnabled: true,
+      })
+    );
+
+    const { getByTestId, getByText } = render(
+      <AppProviders>
+        <SettingsScreen />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByText('Status: lembretes ativados')).toBeTruthy();
+    });
+
+    fireEvent(
+      getByTestId('reminder-notifications-switch'),
+      'valueChange',
+      false
+    );
+
+    await waitFor(() => {
+      expect(
+        Notifications.cancelScheduledNotificationAsync
+      ).toHaveBeenCalledWith('watera-reminder-1');
+      expect(getByText('Status: lembretes desativados')).toBeTruthy();
+      expect(getByText('Lembretes desativados no Watera.')).toBeTruthy();
     });
   });
 
@@ -280,6 +332,7 @@ describe('SettingsScreen', () => {
 
     await waitFor(() => {
       expect(getByText('Status: lembretes desativados')).toBeTruthy();
+      expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
       expect(
         getByText(
           'Não foi possível ativar lembretes sem a permissão do sistema.'
@@ -399,6 +452,49 @@ describe('SettingsScreen', () => {
     await waitFor(() => {
       expect(getByText('Permissão de notificação não concedida.')).toBeTruthy();
       expect(getByText('Status: lembretes desativados')).toBeTruthy();
+    });
+  });
+
+  it('re-schedules reminders when an active reminder time changes', async () => {
+    await saveCompletedAppState(
+      buildCompletedAppState({
+        areReminderNotificationsEnabled: true,
+      })
+    );
+
+    const { getByTestId, getByText } = render(
+      <AppProviders>
+        <SettingsScreen />
+      </AppProviders>
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('settings-reminder-times-edit-morning')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('settings-reminder-times-edit-morning'));
+    fireEvent.changeText(
+      getByTestId('settings-reminder-times-time-input'),
+      '07:30'
+    );
+    fireEvent.changeText(
+      getByTestId('settings-reminder-times-label-input'),
+      'Ao acordar'
+    );
+    fireEvent.press(getByTestId('settings-reminder-times-save-button'));
+
+    await waitFor(() => {
+      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          trigger: expect.objectContaining({
+            hour: 7,
+            minute: 30,
+          }),
+        })
+      );
+      expect(
+        getByText('Horários atualizados e lembretes reagendados.')
+      ).toBeTruthy();
     });
   });
 });

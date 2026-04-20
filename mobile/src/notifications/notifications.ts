@@ -1,7 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { HydrationReminderTime } from '../types/hydration';
+
 const WATERA_TEST_NOTIFICATION_CHANNEL_ID = 'watera-test-reminders';
+const WATERA_REMINDER_NOTIFICATION_CHANNEL_ID = 'watera-reminders';
+const WATERA_REMINDER_NOTIFICATION_SOURCE = 'watera-reminder-notification';
 
 export type TestNotificationResult =
   | {
@@ -18,6 +22,15 @@ export type NotificationPermissionRequestResult =
     }
   | {
       status: 'denied';
+    };
+
+export type ReminderNotificationsScheduleResult =
+  | {
+      status: 'scheduled';
+      notificationIds: string[];
+    }
+  | {
+      status: 'permission-denied';
     };
 
 Notifications.setNotificationHandler({
@@ -69,6 +82,109 @@ async function configureAndroidNotificationChannel(): Promise<void> {
       lightColor: '#1A9AF7',
     }
   );
+}
+
+async function configureAndroidReminderNotificationChannel(): Promise<void> {
+  if (Platform.OS !== 'android') {
+    return;
+  }
+
+  await Notifications.setNotificationChannelAsync(
+    WATERA_REMINDER_NOTIFICATION_CHANNEL_ID,
+    {
+      name: 'Watera Lembretes',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#1A9AF7',
+    }
+  );
+}
+
+function getReminderTimeParts(reminderTime: HydrationReminderTime) {
+  const [hour, minute] = reminderTime.time.split(':').map(Number);
+
+  return {
+    hour,
+    minute,
+  };
+}
+
+function isWateraReminderNotification(
+  notificationRequest: Notifications.NotificationRequest
+): boolean {
+  return (
+    notificationRequest.content.data?.source ===
+    WATERA_REMINDER_NOTIFICATION_SOURCE
+  );
+}
+
+export async function cancelHydrationReminderNotifications(): Promise<void> {
+  const scheduledNotifications =
+    await Notifications.getAllScheduledNotificationsAsync();
+  const wateraReminderNotifications = scheduledNotifications.filter(
+    isWateraReminderNotification
+  );
+
+  await Promise.all(
+    wateraReminderNotifications.map((notificationRequest) =>
+      Notifications.cancelScheduledNotificationAsync(
+        notificationRequest.identifier
+      )
+    )
+  );
+}
+
+export async function scheduleHydrationReminderNotifications(
+  reminderTimes: HydrationReminderTime[]
+): Promise<ReminderNotificationsScheduleResult> {
+  const hasPermission = await ensureNotificationPermission();
+
+  if (!hasPermission) {
+    return {
+      status: 'permission-denied',
+    };
+  }
+
+  await configureAndroidReminderNotificationChannel();
+  await cancelHydrationReminderNotifications();
+
+  try {
+    const notificationIds = await Promise.all(
+      reminderTimes.map((reminderTime) => {
+        const { hour, minute } = getReminderTimeParts(reminderTime);
+
+        return Notifications.scheduleNotificationAsync({
+          content: {
+            title: 'Hora de beber água',
+            body: 'Que tal beber água agora?',
+            sound: true,
+            data: {
+              source: WATERA_REMINDER_NOTIFICATION_SOURCE,
+              reminderTimeId: reminderTime.id,
+              reminderTime: reminderTime.time,
+            },
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DAILY,
+            hour,
+            minute,
+            channelId:
+              Platform.OS === 'android'
+                ? WATERA_REMINDER_NOTIFICATION_CHANNEL_ID
+                : undefined,
+          },
+        });
+      })
+    );
+
+    return {
+      status: 'scheduled',
+      notificationIds,
+    };
+  } catch (error) {
+    await cancelHydrationReminderNotifications();
+    throw error;
+  }
 }
 
 export async function scheduleTestHydrationNotification(): Promise<TestNotificationResult> {

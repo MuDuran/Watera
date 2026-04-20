@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { APP_STATE_STORAGE_KEY } from './src/storage/appStorage';
 import { PersistedHydrationState } from './src/types/hydration';
+import { createDefaultReminderTimes } from './src/utils/reminders';
 
 export function buildCompletedAppState(
   overrides: Partial<PersistedHydrationState> = {}
@@ -24,6 +25,7 @@ export function buildCompletedAppState(
     },
     notificationPermissionPromptStatus: 'dismissed',
     areReminderNotificationsEnabled: false,
+    reminderTimes: createDefaultReminderTimes(),
   };
 
   return {

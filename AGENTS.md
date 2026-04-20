@@ -48,6 +48,9 @@
 - Em caso de ambiguidade, parar e confirmar antes de alterar.
 - Apos cada validacao relevante do projeto, executar 3 revisoes do codigo com o mesmo criterio: boas praticas, busca por bugs, busca por corner cases e melhoria do codigo atual.
 - Registrar os achados relevantes de cada ciclo de revisao em um documento `.md`, com o problema, o risco, a correcao aplicada e o resultado das revisoes seguintes.
+- Apos mudancas funcionais ou de experiencia do usuario, realizar uma bateria de testes manuais com o usuario antes de considerar a tarefa concluida ou passar para a proxima etapa.
+- Essa bateria manual deve incluir os fluxos principais afetados, casos de erro relevantes e qualquer comportamento visual/interativo novo.
+- Se os testes manuais encontrarem problemas, corrigir e repetir a validacao antes de atualizar o Notion como `Done` ou iniciar a proxima tarefa.
 
 ## Formato preferido das respostas
 - Comecar com uma explicacao curta do contexto.

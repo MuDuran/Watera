@@ -10,10 +10,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ReminderTimesEditor } from '../components/ReminderTimesEditor';
 import { useHydration } from '../context/HydrationContext';
+import {
+  requestNotificationPermission,
+  scheduleHydrationReminderNotifications,
+} from '../notifications/notifications';
 import {
   HydrationActivityLevel,
   HydrationProfileGender,
+  HydrationUserProfile,
 } from '../types/hydration';
 import {
   calculateSuggestedDailyGoalMl,
@@ -21,6 +27,7 @@ import {
   isValidProfileWeight,
   parseWaterIntake,
 } from '../utils/hydration';
+import { createDefaultReminderTimes } from '../utils/reminders';
 
 const genderOptions: Array<{
   value: HydrationProfileGender;
@@ -55,13 +62,23 @@ const activityOptions: Array<{
 
 export function OnboardingScreen() {
   const { handleCompleteOnboarding } = useHydration();
+  const [currentStep, setCurrentStep] = useState<
+    'goal' | 'notification' | 'reminderTimes'
+  >('goal');
   const [weightInput, setWeightInput] = useState('');
   const [gender, setGender] =
     useState<HydrationProfileGender>('preferNotToSay');
   const [activityLevel, setActivityLevel] =
     useState<HydrationActivityLevel>('moderate');
+  const [reminderTimes, setReminderTimes] = useState(() =>
+    createDefaultReminderTimes()
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isInfoVisible, setIsInfoVisible] = useState(false);
+  const [
+    isNotificationPermissionUpdating,
+    setIsNotificationPermissionUpdating,
+  ] = useState(false);
 
   const parsedWeight = parseWaterIntake(weightInput);
   const suggestedDailyGoalMl =
@@ -73,15 +90,15 @@ export function OnboardingScreen() {
         })
       : null;
 
-  function handleSubmit() {
+  function getValidUserProfile(): HydrationUserProfile | null {
     if (!parsedWeight) {
       setErrorMessage('Informe um peso maior que zero.');
-      return;
+      return null;
     }
 
     if (!isValidProfileWeight(parsedWeight)) {
       setErrorMessage('Informe um peso entre 20 kg e 300 kg.');
-      return;
+      return null;
     }
 
     const finalSuggestedDailyGoalMl = calculateSuggestedDailyGoalMl({
@@ -90,11 +107,102 @@ export function OnboardingScreen() {
       activityLevel,
     });
 
-    handleCompleteOnboarding({
+    return {
       weightKg: parsedWeight,
       gender,
       activityLevel,
       suggestedDailyGoalMl: finalSuggestedDailyGoalMl,
+    };
+  }
+
+  function handleContinueToNotification() {
+    const userProfile = getValidUserProfile();
+
+    if (!userProfile) {
+      return;
+    }
+
+    setErrorMessage(null);
+    setCurrentStep('notification');
+  }
+
+  function handleFinishWithoutReminders() {
+    const userProfile = getValidUserProfile();
+
+    if (!userProfile) {
+      setCurrentStep('goal');
+      return;
+    }
+
+    handleCompleteOnboarding({
+      userProfile,
+      reminderTimes,
+      notificationPermissionPromptStatus: 'dismissed',
+      areReminderNotificationsEnabled: false,
+    });
+  }
+
+  async function handleEnableReminderNotifications() {
+    const userProfile = getValidUserProfile();
+
+    if (!userProfile) {
+      setCurrentStep('goal');
+      return;
+    }
+
+    setIsNotificationPermissionUpdating(true);
+
+    let isPermissionGranted = false;
+    try {
+      const result = await requestNotificationPermission();
+      isPermissionGranted = result.status === 'granted';
+    } catch {
+      isPermissionGranted = false;
+    }
+
+    setIsNotificationPermissionUpdating(false);
+
+    if (!isPermissionGranted) {
+      handleCompleteOnboarding({
+        userProfile,
+        reminderTimes,
+        notificationPermissionPromptStatus: 'dismissed',
+        areReminderNotificationsEnabled: false,
+      });
+      return;
+    }
+
+    setCurrentStep('reminderTimes');
+  }
+
+  async function handleFinishWithReminderTimes() {
+    const userProfile = getValidUserProfile();
+
+    if (!userProfile) {
+      setCurrentStep('goal');
+      return;
+    }
+
+    setIsNotificationPermissionUpdating(true);
+
+    let wereRemindersScheduled = false;
+
+    try {
+      const scheduleResult =
+        await scheduleHydrationReminderNotifications(reminderTimes);
+
+      wereRemindersScheduled = scheduleResult.status === 'scheduled';
+    } catch {
+      wereRemindersScheduled = false;
+    }
+
+    setIsNotificationPermissionUpdating(false);
+
+    handleCompleteOnboarding({
+      userProfile,
+      reminderTimes,
+      notificationPermissionPromptStatus: 'accepted',
+      areReminderNotificationsEnabled: wereRemindersScheduled,
     });
   }
 
@@ -142,120 +250,229 @@ export function OnboardingScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Text style={styles.eyebrow}>Primeiro acesso</Text>
-          <Text style={styles.title}>Vamos sugerir sua meta diária</Text>
+          <Text style={styles.title}>
+            {currentStep === 'goal' ? 'Vamos sugerir sua meta diária' : null}
+            {currentStep === 'notification' ? 'Quer receber lembretes?' : null}
+            {currentStep === 'reminderTimes' ? 'Configure seus horários' : null}
+          </Text>
           <Text style={styles.subtitle}>
-            Responda algumas informações simples para o Watera sugerir uma meta
-            inicial de hidratação.
+            {currentStep === 'goal'
+              ? 'Responda algumas informações simples para o Watera sugerir uma meta inicial de hidratação.'
+              : null}
+            {currentStep === 'notification'
+              ? 'Ative notificações para o Watera lembrar você nos horários escolhidos.'
+              : null}
+            {currentStep === 'reminderTimes'
+              ? 'Agora escolha os horários em que o Watera vai lembrar você de beber água.'
+              : null}
           </Text>
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.cardTitle}>Dados para estimativa</Text>
+        {currentStep === 'goal' ? (
+          <>
+            <View style={styles.card}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.cardTitle}>Dados para estimativa</Text>
+                <Pressable
+                  onPress={() => setIsInfoVisible(true)}
+                  style={styles.infoButton}
+                  testID="open-onboarding-info-button"
+                >
+                  <Text style={styles.infoButtonText}>i</Text>
+                </Pressable>
+              </View>
+
+              <Text style={styles.label}>Peso atual em kg</Text>
+              <TextInput
+                value={weightInput}
+                onChangeText={handleChangeWeight}
+                placeholder="Ex.: 72"
+                keyboardType="numeric"
+                style={[styles.input, errorMessage ? styles.inputError : null]}
+                testID="onboarding-weight-input"
+              />
+              {errorMessage ? (
+                <Text style={styles.errorText}>{errorMessage}</Text>
+              ) : null}
+
+              <Text style={styles.label}>Perfil usado na estimativa</Text>
+              <View style={styles.optionsGroup}>
+                {genderOptions.map((option) => {
+                  const isSelected = gender === option.value;
+
+                  return (
+                    <Pressable
+                      key={option.value}
+                      onPress={() => setGender(option.value)}
+                      style={[
+                        styles.optionButton,
+                        isSelected ? styles.optionButtonSelected : null,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.optionButtonText,
+                          isSelected ? styles.optionButtonTextSelected : null,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text style={styles.label}>Nível de atividade</Text>
+              <View style={styles.activityGroup}>
+                {activityOptions.map((option) => {
+                  const isSelected = activityLevel === option.value;
+
+                  return (
+                    <Pressable
+                      key={option.value}
+                      onPress={() => setActivityLevel(option.value)}
+                      style={[
+                        styles.activityButton,
+                        isSelected ? styles.optionButtonSelected : null,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.optionButtonText,
+                          isSelected ? styles.optionButtonTextSelected : null,
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.activityDescription,
+                          isSelected
+                            ? styles.activityDescriptionSelected
+                            : null,
+                        ]}
+                      >
+                        {option.description}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.resultCard}>
+              <Text style={styles.resultLabel}>Meta sugerida</Text>
+              <Text style={styles.resultValue}>
+                {suggestedDailyGoalMl
+                  ? `${formatNumber(suggestedDailyGoalMl)} ml`
+                  : 'Informe seu peso'}
+              </Text>
+              <Text style={styles.resultDescription}>
+                Você poderá ajustar esse valor depois em Configurações.
+              </Text>
+            </View>
+
             <Pressable
-              onPress={() => setIsInfoVisible(true)}
-              style={styles.infoButton}
-              testID="open-onboarding-info-button"
+              style={styles.primaryButton}
+              onPress={handleContinueToNotification}
+              testID="continue-onboarding-reminders-button"
             >
-              <Text style={styles.infoButtonText}>i</Text>
+              <Text style={styles.primaryButtonText}>Continuar</Text>
             </Pressable>
-          </View>
+          </>
+        ) : null}
 
-          <Text style={styles.label}>Peso atual em kg</Text>
-          <TextInput
-            value={weightInput}
-            onChangeText={handleChangeWeight}
-            placeholder="Ex.: 72"
-            keyboardType="numeric"
-            style={[styles.input, errorMessage ? styles.inputError : null]}
-            testID="onboarding-weight-input"
-          />
-          {errorMessage ? (
-            <Text style={styles.errorText}>{errorMessage}</Text>
-          ) : null}
+        {currentStep === 'notification' ? (
+          <>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Lembretes do Watera</Text>
+              <Text style={styles.cardDescription}>
+                Se você ativar, o Watera vai pedir permissão do sistema e depois
+                liberar a escolha dos horários. Se preferir, pode deixar para
+                depois em Configurações.
+              </Text>
+              <Pressable
+                style={[
+                  styles.primaryButton,
+                  isNotificationPermissionUpdating
+                    ? styles.primaryButtonDisabled
+                    : null,
+                ]}
+                disabled={isNotificationPermissionUpdating}
+                onPress={handleEnableReminderNotifications}
+                testID="finish-onboarding-with-reminders-button"
+              >
+                <Text style={styles.primaryButtonText}>
+                  Ativar notificações
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.secondaryButton}
+                onPress={handleFinishWithoutReminders}
+                testID="finish-onboarding-without-reminders-button"
+              >
+                <Text style={styles.secondaryButtonText}>Agora não</Text>
+              </Pressable>
+            </View>
 
-          <Text style={styles.label}>Perfil usado na estimativa</Text>
-          <View style={styles.optionsGroup}>
-            {genderOptions.map((option) => {
-              const isSelected = gender === option.value;
+            <Pressable
+              style={styles.backButton}
+              onPress={() => setCurrentStep('goal')}
+              testID="back-to-onboarding-goal-button"
+            >
+              <Text style={styles.backButtonText}>Voltar para a meta</Text>
+            </Pressable>
+          </>
+        ) : null}
 
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => setGender(option.value)}
-                  style={[
-                    styles.optionButton,
-                    isSelected ? styles.optionButtonSelected : null,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.optionButtonText,
-                      isSelected ? styles.optionButtonTextSelected : null,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+        {currentStep === 'reminderTimes' ? (
+          <>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Horários de lembrete</Text>
+              <Text style={styles.cardDescription}>
+                Sugerimos lembretes espalhados pelo dia para ajudar você a
+                manter o hábito. Ajuste conforme sua rotina.
+              </Text>
+              <ReminderTimesEditor
+                reminderTimes={reminderTimes}
+                onChangeReminderTimes={setReminderTimes}
+                testIDPrefix="onboarding-reminder-times"
+              />
+              <View style={styles.warningCard}>
+                <Text style={styles.warningText}>
+                  Evite beber grandes volumes perto da hora de dormir se isso
+                  atrapalhar seu sono.
+                </Text>
+              </View>
+            </View>
 
-          <Text style={styles.label}>Nível de atividade</Text>
-          <View style={styles.activityGroup}>
-            {activityOptions.map((option) => {
-              const isSelected = activityLevel === option.value;
+            <Pressable
+              style={[
+                styles.primaryButton,
+                isNotificationPermissionUpdating
+                  ? styles.primaryButtonDisabled
+                  : null,
+              ]}
+              disabled={isNotificationPermissionUpdating}
+              onPress={handleFinishWithReminderTimes}
+              testID="finish-onboarding-after-reminder-times-button"
+            >
+              <Text style={styles.primaryButtonText}>
+                Começar com lembretes
+              </Text>
+            </Pressable>
 
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => setActivityLevel(option.value)}
-                  style={[
-                    styles.activityButton,
-                    isSelected ? styles.optionButtonSelected : null,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.optionButtonText,
-                      isSelected ? styles.optionButtonTextSelected : null,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.activityDescription,
-                      isSelected ? styles.activityDescriptionSelected : null,
-                    ]}
-                  >
-                    {option.description}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.resultCard}>
-          <Text style={styles.resultLabel}>Meta sugerida</Text>
-          <Text style={styles.resultValue}>
-            {suggestedDailyGoalMl
-              ? `${formatNumber(suggestedDailyGoalMl)} ml`
-              : 'Informe seu peso'}
-          </Text>
-          <Text style={styles.resultDescription}>
-            Você poderá ajustar esse valor depois em Configurações.
-          </Text>
-        </View>
-
-        <Pressable
-          style={styles.primaryButton}
-          onPress={handleSubmit}
-          testID="finish-onboarding-button"
-        >
-          <Text style={styles.primaryButtonText}>Usar esta meta</Text>
-        </Pressable>
+            <Pressable
+              style={styles.backButton}
+              onPress={() => setCurrentStep('notification')}
+              testID="back-to-onboarding-notification-button"
+            >
+              <Text style={styles.backButtonText}>
+                Voltar para notificações
+              </Text>
+            </Pressable>
+          </>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -314,6 +531,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: '#12344D',
+  },
+  cardDescription: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#4D6C80',
   },
   infoButton: {
     alignItems: 'center',
@@ -425,10 +647,33 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     backgroundColor: '#0D8DE6',
   },
+  primaryButtonDisabled: {
+    opacity: 0.6,
+  },
   primaryButtonText: {
     fontSize: 16,
     fontWeight: '800',
     color: '#FFFFFF',
+  },
+  warningCard: {
+    borderRadius: 18,
+    padding: 14,
+    backgroundColor: '#FFF7E8',
+  },
+  warningText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#A96B00',
+  },
+  backButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+  },
+  backButtonText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0D8DE6',
   },
   modalBackdrop: {
     flex: 1,

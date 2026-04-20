@@ -32,7 +32,14 @@ describe('App', () => {
     fireEvent.changeText(getByTestId('onboarding-weight-input'), '72');
     fireEvent.press(getByText('Masculino'));
     fireEvent.press(getByText('Moderada'));
-    fireEvent.press(getByTestId('finish-onboarding-button'));
+    fireEvent.press(getByTestId('continue-onboarding-reminders-button'));
+
+    await waitFor(() => {
+      expect(getByText('Quer receber lembretes?')).toBeTruthy();
+      expect(getByText('Lembretes do Watera')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('finish-onboarding-without-reminders-button'));
 
     await waitFor(() => {
       expect(getByText('Watera')).toBeTruthy();
@@ -48,7 +55,7 @@ describe('App', () => {
     });
 
     fireEvent.changeText(getByTestId('onboarding-weight-input'), '720');
-    fireEvent.press(getByTestId('finish-onboarding-button'));
+    fireEvent.press(getByTestId('continue-onboarding-reminders-button'));
 
     await waitFor(() => {
       expect(getByText('Informe um peso entre 20 kg e 300 kg.')).toBeTruthy();
@@ -73,35 +80,43 @@ describe('App', () => {
     });
   });
 
-  it('asks for notification permission after onboarding is completed', async () => {
-    (Notifications.getPermissionsAsync as jest.Mock)
-      .mockResolvedValueOnce({
-        granted: false,
-      })
-      .mockResolvedValueOnce({
-        granted: false,
-      });
+  it('asks for notification permission during the reminder onboarding step', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: false,
+    });
     (Notifications.requestPermissionsAsync as jest.Mock).mockResolvedValueOnce({
       granted: true,
     });
 
-    await saveCompletedAppState(
-      buildCompletedAppState({
-        notificationPermissionPromptStatus: 'notAsked',
-      })
-    );
-
-    const { getByTestId, getByText, queryByText } = render(<App />);
+    const { getByTestId, getByText } = render(<App />);
 
     await waitFor(() => {
-      expect(getByText('Quer receber lembretes de água?')).toBeTruthy();
+      expect(getByText('Vamos sugerir sua meta diária')).toBeTruthy();
     });
 
-    fireEvent.press(getByTestId('allow-notifications-button'));
+    fireEvent.changeText(getByTestId('onboarding-weight-input'), '72');
+    fireEvent.press(getByText('Masculino'));
+    fireEvent.press(getByText('Moderada'));
+    fireEvent.press(getByTestId('continue-onboarding-reminders-button'));
+
+    await waitFor(() => {
+      expect(getByText('Quer receber lembretes?')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('finish-onboarding-with-reminders-button'));
+
+    await waitFor(() => {
+      expect(getByText('Configure seus horários')).toBeTruthy();
+    });
+
+    fireEvent.press(
+      getByTestId('finish-onboarding-after-reminder-times-button')
+    );
 
     await waitFor(() => {
       expect(Notifications.requestPermissionsAsync).toHaveBeenCalled();
-      expect(queryByText('Quer receber lembretes de água?')).toBeNull();
+      expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(4);
+      expect(getByText('Watera')).toBeTruthy();
     });
   });
 

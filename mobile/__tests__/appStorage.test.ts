@@ -11,6 +11,7 @@ import {
   saveAppState,
 } from '../src/storage/appStorage';
 import { PersistedHydrationState } from '../src/types/hydration';
+import { createDefaultReminderTimes } from '../src/utils/reminders';
 
 describe('appStorage', () => {
   beforeEach(() => {
@@ -51,6 +52,7 @@ describe('appStorage', () => {
       },
       notificationPermissionPromptStatus: 'accepted',
       areReminderNotificationsEnabled: true,
+      reminderTimes: createDefaultReminderTimes(),
     };
 
     await AsyncStorage.setItem(
@@ -99,6 +101,7 @@ describe('appStorage', () => {
       userProfile: null,
       notificationPermissionPromptStatus: 'notAsked',
       areReminderNotificationsEnabled: false,
+      reminderTimes: createDefaultReminderTimes(),
     });
     expect(result.previousDaySummary).toBeNull();
     expect(result.requiresDayResetConfirmation).toBe(false);
@@ -134,6 +137,7 @@ describe('appStorage', () => {
       },
       notificationPermissionPromptStatus: 'dismissed',
       areReminderNotificationsEnabled: false,
+      reminderTimes: createDefaultReminderTimes(),
     };
 
     await AsyncStorage.setItem(
@@ -218,6 +222,7 @@ describe('appStorage', () => {
       },
       notificationPermissionPromptStatus: 'accepted',
       areReminderNotificationsEnabled: true,
+      reminderTimes: createDefaultReminderTimes(),
     };
 
     expect(buildPreviousDaySummary(previousState)).toEqual({
@@ -243,6 +248,7 @@ describe('appStorage', () => {
       userProfile: previousState.userProfile,
       notificationPermissionPromptStatus: 'accepted',
       areReminderNotificationsEnabled: true,
+      reminderTimes: previousState.reminderTimes,
     });
   });
 
@@ -265,6 +271,7 @@ describe('appStorage', () => {
       },
       notificationPermissionPromptStatus: 'dismissed',
       areReminderNotificationsEnabled: false,
+      reminderTimes: createDefaultReminderTimes(),
     };
 
     expect(
@@ -282,6 +289,7 @@ describe('appStorage', () => {
       userProfile: previousState.userProfile,
       notificationPermissionPromptStatus: 'dismissed',
       areReminderNotificationsEnabled: false,
+      reminderTimes: previousState.reminderTimes,
     });
   });
 

@@ -37,6 +37,19 @@ export type NotificationPermissionPromptStatus =
   | 'accepted'
   | 'dismissed';
 
+export type HydrationReminderTime = {
+  id: string;
+  time: string;
+  label: string;
+};
+
+export type CompleteOnboardingInput = {
+  userProfile: HydrationUserProfile;
+  reminderTimes: HydrationReminderTime[];
+  notificationPermissionPromptStatus: NotificationPermissionPromptStatus;
+  areReminderNotificationsEnabled: boolean;
+};
+
 export type PersistedHydrationState = {
   currentDay: HydrationDayRecord;
   historyByDate: HydrationHistoryByDate;
@@ -44,6 +57,7 @@ export type PersistedHydrationState = {
   userProfile: HydrationUserProfile | null;
   notificationPermissionPromptStatus: NotificationPermissionPromptStatus;
   areReminderNotificationsEnabled: boolean;
+  reminderTimes: HydrationReminderTime[];
 };
 
 export type PreviousDaySummary = {
